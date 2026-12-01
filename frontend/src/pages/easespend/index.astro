@@ -1,0 +1,169 @@
+---
+// EaseSpend landing page. No analytics on purpose: the page promises "No tracking".
+import EsHead from '../../components/easespend/EsHead.astro';
+import EsHeader from '../../components/easespend/EsHeader.astro';
+import EsFooter from '../../components/easespend/EsFooter.astro';
+import ThemedShot from '../../components/easespend/ThemedShot.astro';
+import PlayButton from '../../components/easespend/PlayButton.astro';
+import { SITE, EMAIL } from '../../components/easespend/config';
+
+import l01 from '../../assets/easespend/light-01-home.png';
+import d01 from '../../assets/easespend/dark-01-home.png';
+import l02 from '../../assets/easespend/light-02-quick-add.png';
+import d02 from '../../assets/easespend/dark-02-quick-add.png';
+import l03 from '../../assets/easespend/light-03-smart-text.png';
+import d03 from '../../assets/easespend/dark-03-smart-text.png';
+import l04 from '../../assets/easespend/light-04-upi-scan.png';
+import d04 from '../../assets/easespend/dark-04-upi-scan.png';
+import l05 from '../../assets/easespend/light-05-history.png';
+import d05 from '../../assets/easespend/dark-05-history.png';
+import l06 from '../../assets/easespend/light-06-budget.png';
+import d06 from '../../assets/easespend/dark-06-budget.png';
+import l07 from '../../assets/easespend/light-07-drive-backup.png';
+import d07 from '../../assets/easespend/dark-07-drive-backup.png';
+import l08 from '../../assets/easespend/light-08-day-night.png';
+import d08 from '../../assets/easespend/dark-08-day-night.png';
+import balL from '../../assets/easespend/balance-light.png';
+import balD from '../../assets/easespend/balance-dark.png';
+import celL from '../../assets/easespend/celebrate-light.png';
+import celD from '../../assets/easespend/celebrate-dark.png';
+import { getImage } from 'astro:assets';
+
+const title = 'EaseSpend: Expense Tracker · Zyppi';
+const description = 'Log expenses in two taps. Budget, UPI scans, offline, your own Drive backup.';
+
+const shot = { widths: [320, 560], sizes: '(max-width: 760px) 72vw, 280px' };
+
+const features = [
+  { h: 'Log any expense in two taps', p: 'Tap +, type the amount, tap a category: saved.', l: l02, d: d02,
+    alt: 'EaseSpend quick add sheet with an amount typed and category buttons' },
+  { h: "Type it like you'd say it", p: 'Write "Petrol 500 upi", "chai 2x20" or "rent 12k yesterday". EaseSpend understands amounts, payment methods (cash, card, UPI, GPay, PhonePe, Paytm) and dates. Or just speak it.', l: l03, d: d03,
+    alt: 'EaseSpend reading a typed sentence into amount, category, payment method and date' },
+  { h: 'Scan UPI screenshots, on your phone', p: 'Amount, payee and date are read on your phone. Nothing is uploaded, and nothing is saved until you check it.', l: l04, d: d04,
+    alt: 'EaseSpend review screen showing amount, payee and date read from a UPI payment screenshot' },
+  { h: 'Stay on pace, all month', p: "Set a monthly budget and get a daily safe-to-spend number. Start your month on any day from 1 to 28, add optional category caps, and see whether you'll finish under budget.", l: l06, d: d06,
+    alt: 'EaseSpend budget screen with monthly budget, daily safe-to-spend and category caps' },
+  { h: 'Find anything in seconds', p: 'History by week, month or a custom range. Filter by category and payment method, search notes, and export monthly PDF statements or CSV.', l: l05, d: d05,
+    alt: 'EaseSpend history screen listing expenses with filters for period, category and payment method' },
+  { h: 'Backed up to your own Drive', p: 'Optional daily backup to a hidden folder in your own Google Drive that only EaseSpend can read. Last 7 snapshots kept. Restore merges instead of overwriting.', l: l07, d: d07,
+    alt: 'EaseSpend backup and sync screen connected to Google Drive' },
+];
+
+const faq = [
+  ['Does it work offline?', 'Yes. Everything works without internet. Only the optional Drive backup needs a connection.'],
+  ['Where is my data stored?', "Only on your phone, in the app's private storage. If you turn on backup, a copy goes to a hidden folder in your own Google Drive."],
+  ['Can EaseSpend see my other Drive files?', 'No. It can only see its own hidden backup folder and the EaseSpend folder it creates for exports.'],
+  ['How do I delete my data?', 'Settings › Delete all data erases everything on the phone and can also delete the backups from your Drive.'],
+  ['Does it cost anything?', 'No. There are no ads and no account.'],
+  ['Is there an iPhone version?', 'Not yet. EaseSpend is for Android.'],
+];
+
+const d8 = await getImage({ src: d08, widths: [280, 520], format: 'webp', quality: 80 });
+const l8 = await getImage({ src: l08, widths: [280, 520], format: 'webp', quality: 80 });
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'SoftwareApplication',
+  name: 'EaseSpend',
+  applicationCategory: 'FinanceApplication',
+  operatingSystem: 'Android',
+  description,
+  url: SITE,
+  offers: { '@type': 'Offer', price: '0', priceCurrency: 'INR' },
+  publisher: { '@type': 'Organization', name: 'Zyppi', url: 'https://zyppi.in', email: EMAIL },
+};
+---
+<!doctype html>
+<html lang="en-IN">
+<head>
+  <EsHead title={title} description={description} path="/easespend" />
+  <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+</head>
+<body>
+  <EsHeader home />
+  <main id="main">
+    <section class="es-section es-hero es-gutter">
+      <div class="es-wrap">
+        <div class="es-hero-copy">
+          <p class="es-eyebrow es-in" style="--i:0">EaseSpend for Android</p>
+          <h1 class="es-in" style="--i:1">Know what's safe to spend today.</h1>
+          <p class="es-lead es-in" style="--i:2">Log expenses in two taps. Budget, UPI scans, offline, your own Drive backup.</p>
+          <div class="es-in" style="--i:3"><PlayButton /></div>
+          <p class="es-small es-in" style="--i:4">Free · No ads · No account · Works offline</p>
+        </div>
+        <div class="es-hero-art" data-tilt>
+          <div class="es-glow" aria-hidden="true"></div>
+          <div class="es-layer es-layer-bg" data-parallax="-0.06">
+            <ThemedShot class="es-bg-art" light={balL} dark={balD} alt="" widths={[600, 1074]} sizes="(max-width: 800px) 100vw, 560px" eager />
+          </div>
+          <div class="es-layer es-layer-phone" data-parallax="0.08">
+            <ThemedShot class="es-phone" light={l01} dark={d01} widths={[320, 600]} sizes="(max-width: 800px) 70vw, 300px" eager
+              alt="EaseSpend home screen showing the amount that's safe to spend today, this month's budget and recent expenses" />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="features" class="es-section es-features es-gutter" aria-labelledby="features-h">
+      <div class="es-wrap">
+        <h2 id="features-h" class="es-center es-reveal" data-reveal>Everything you need, nothing you don't.</h2>
+        {features.map((f) => (
+          <div class="es-feature" data-reveal>
+            <ThemedShot class="es-shot" light={f.l} dark={f.d} alt={f.alt} {...shot} />
+            <div>
+              <h3>{f.h}</h3>
+              <p>{f.p}</p>
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
+
+    <section class="es-section es-band es-gutter" data-reveal>
+      <div class="es-wrap">
+        <h2 aria-label="No servers. No ads. No tracking."><span aria-hidden="true" style="--i:0">No servers.</span> <span aria-hidden="true" style="--i:1">No ads.</span> <span aria-hidden="true" style="--i:2">No tracking.</span></h2>
+        <p>Your expenses live on your phone. Optional backup goes only to your own Google Drive. Zyppi never sees your data.</p>
+        <a href="/easespend/privacy-policy">Read the privacy policy →</a>
+      </div>
+    </section>
+
+    <section class="es-section es-center es-gutter">
+      <div class="es-wrap">
+        <h2 class="es-reveal" data-reveal>Beautiful by day and night</h2>
+        <div class="es-pair" data-reveal>
+          <img src={l8.src} srcset={l8.srcSet.attribute} sizes="(max-width: 640px) 42vw, 260px" width={l08.width} height={l08.height} loading="lazy" decoding="async" alt="EaseSpend in the light theme" />
+          <img src={d8.src} srcset={d8.srcSet.attribute} sizes="(max-width: 640px) 42vw, 260px" width={d08.width} height={d08.height} loading="lazy" decoding="async" alt="EaseSpend in the dark theme" />
+        </div>
+      </div>
+    </section>
+
+    <section id="faq" class="es-section es-faq es-gutter" aria-labelledby="faq-h">
+      <div class="es-wrap">
+        <h2 id="faq-h" class="es-reveal" data-reveal>Questions</h2>
+        {faq.map(([q, a]) => (
+          <details class="es-reveal" data-reveal>
+            <summary>{q}</summary>
+            <p>{a}</p>
+          </details>
+        ))}
+      </div>
+    </section>
+
+    <section class="es-section es-cta es-gutter">
+      <div class="es-wrap">
+        <div class="es-card es-reveal" data-reveal>
+          <div>
+            <h2>Spend lightly. Log it in two taps.</h2>
+            <PlayButton />
+          </div>
+          <ThemedShot class="es-celebrate" light={celL} dark={celD} alt="" widths={[360, 720]} sizes="(max-width: 760px) 90vw, 480px" />
+        </div>
+      </div>
+    </section>
+  </main>
+  <EsFooter />
+  <script>
+    import '../../scripts/easespend';
+  </script>
+</body>
+</html>

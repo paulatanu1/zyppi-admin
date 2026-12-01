@@ -3,9 +3,6 @@
     "target": "website",
     "public": "dist",
     "ignore": ["firebase.json", "**/.*", "**/node_modules/**"],
-    "rewrites": [
-      { "source": "/zyppi-fmgc/**", "destination": "/zyppi-fmgc/index.html" }
-    ],
     "headers": [
       {
         "source": "**",
