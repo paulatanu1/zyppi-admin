@@ -6,6 +6,11 @@ const url = `https://zyppi.in${path}`;
 const og = 'https://zyppi.in/easespend/og-feature-1024x500.png';
 ---
 <meta charset="utf-8" />
+<script is:inline>
+  // Turn on reveal-on-scroll styles. If the module never runs, show everything after 3s.
+  document.documentElement.classList.add('es-js');
+  setTimeout(function () { if (!window.__esReady) document.documentElement.classList.remove('es-js'); }, 3000);
+</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <title>{title}</title>
 <meta name="description" content={description} />

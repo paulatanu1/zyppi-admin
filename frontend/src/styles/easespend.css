@@ -55,10 +55,14 @@ p { margin: 0 0 12px; }
 .es-hero h1 { font-size: clamp(2.6rem, 6.5vw, 4.4rem); margin-bottom: 16px; }
 .es-hero .es-lead { max-width: 34ch; margin-bottom: 24px; }
 .es-small { color: var(--es-ink2); font-size: 0.9rem; margin-top: 14px; }
-.es-hero-art { position: relative; display: grid; place-items: center; }
-.es-hero-art .es-bg-art { position: absolute; inset: 18% 0 auto; width: 100%; }
+.es-hero-art { position: relative; display: grid; place-items: center; perspective: 1200px; }
+.es-layer { will-change: transform; transition: transform .6s cubic-bezier(.22,1,.36,1); transform-style: preserve-3d; }
+.es-layer-bg { position: absolute; inset: 18% 0 auto; }
+.es-hero-art .es-bg-art { display: block; width: 100%; }
 .es-hero-art .es-bg-art img { width: 100%; border-radius: var(--es-radius); }
-.es-phone { position: relative; width: min(300px, 70vw); }
+.es-layer-phone { position: relative; }
+.es-glow { position: absolute; inset: 20% 15%; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--es-amber) 45%, transparent), transparent); filter: blur(30px); opacity: .55; pointer-events: none; }
+.es-phone { display: block; position: relative; width: min(300px, 70vw); }
 .es-phone img { border-radius: 28px; border: 1px solid var(--es-line); box-shadow: 0 1px 2px rgb(0 0 0 / .06); }
 @media (max-width: 800px) {
   .es-hero .es-wrap { grid-template-columns: 1fr; }
@@ -71,7 +75,7 @@ p { margin: 0 0 12px; }
 .es-feature .es-shot { justify-self: center; width: min(280px, 72vw); }
 .es-feature .es-shot img { border-radius: 26px; border: 1px solid var(--es-line); }
 .es-feature:nth-of-type(even) .es-shot { order: 2; }
-.es-feature p { color: var(--es-ink2); font-size: 1.05rem; max-width: 42ch; }
+.es-feature p { color: var(--es-ink2); font-size: 1.05rem; max-width: 42ch; font-feature-settings: "calt" 0; }
 .es-feature h3 { font-family: "Instrument Serif", Georgia, serif; font-weight: 400; font-size: clamp(1.7rem, 3.4vw, 2.3rem); line-height: 1.15; margin-bottom: 12px; }
 @media (max-width: 760px) {
   .es-feature { grid-template-columns: 1fr; }
@@ -79,7 +83,7 @@ p { margin: 0 0 12px; }
 }
 
 /* Privacy band */
-.es-band { background: #2F4C86; color: #fff; }
+.es-band { background: #2F4C86; color: #fff; position: relative; overflow: hidden; isolation: isolate; }
 .es-band h2 { font-size: clamp(2rem, 4.5vw, 3rem); margin-bottom: 14px; }
 .es-band p { color: rgb(255 255 255 / .9); font-size: 1.1rem; max-width: 52ch; }
 .es-band a { color: #fff; font-weight: 600; }
@@ -121,3 +125,95 @@ p { margin: 0 0 12px; }
 .es-doc li { margin: 6px 0; }
 .es-doc a { overflow-wrap: anywhere; }
 .es-doc code { font: 0.9em ui-monospace, Menlo, monospace; background: color-mix(in srgb, var(--es-pri) 12%, transparent); padding: 1px 6px; border-radius: 6px; }
+
+/* ---------- Motion ----------
+   Everything below runs only when the visitor hasn't asked for reduced motion.
+   Reveal states also need html.es-js, set by an inline script, so no-JS visitors see everything. */
+.es-progress { position: fixed; inset: 0 0 auto; height: 3px; background: var(--es-pri); transform-origin: 0 50%; transform: scaleX(0); z-index: 20; }
+.es-top { transition: box-shadow .3s ease, background-color .3s ease; }
+.es-top .es-wrap { transition: min-height .3s cubic-bezier(.22,1,.36,1); }
+.es-top.is-scrolled { box-shadow: 0 6px 24px -12px rgb(0 0 0 / .25); }
+.es-top.is-scrolled .es-wrap { min-height: 56px; }
+
+@media (prefers-reduced-motion: no-preference) {
+  :root { --es-ease: cubic-bezier(.22,1,.36,1); interpolate-size: allow-keywords; }
+
+  /* Hero entrance (pure CSS, plays on load) */
+  .es-in { animation: es-rise .9s var(--es-ease) both; animation-delay: calc(var(--i, 0) * 90ms + 80ms); }
+  .es-layer-bg .es-bg-art { animation: es-fade 1.4s ease both .2s, es-drift 14s ease-in-out 1.6s infinite alternate; }
+  .es-layer-phone .es-phone { animation: es-phone-in 1.1s var(--es-ease) both .3s, es-float 7s ease-in-out 1.5s infinite; }
+  .es-glow { animation: es-breathe 6s ease-in-out infinite; }
+
+  /* Generic reveal */
+  .es-js .es-reveal { opacity: 0; transform: translateY(24px); transition: opacity .8s var(--es-ease), transform .8s var(--es-ease); }
+  .es-js .es-reveal.is-in { opacity: 1; transform: none; }
+  .es-js details.es-reveal:nth-of-type(2) { transition-delay: 60ms; }
+  .es-js details.es-reveal:nth-of-type(3) { transition-delay: 120ms; }
+  .es-js details.es-reveal:nth-of-type(4) { transition-delay: 180ms; }
+  .es-js details.es-reveal:nth-of-type(5) { transition-delay: 240ms; }
+  .es-js details.es-reveal:nth-of-type(6) { transition-delay: 300ms; }
+
+  /* Feature rows: the phone slides in from its own side with a settling tilt, then the text */
+  .es-js .es-feature .es-shot { opacity: 0; transform: translateX(-48px) rotate(-4deg) scale(.96); transition: opacity .9s var(--es-ease), transform 1.1s var(--es-ease); }
+  .es-js .es-feature:nth-of-type(even) .es-shot { transform: translateX(48px) rotate(4deg) scale(.96); }
+  .es-js .es-feature h3, .es-js .es-feature p { opacity: 0; transform: translateY(18px); transition: opacity .8s var(--es-ease), transform .8s var(--es-ease); }
+  .es-js .es-feature h3 { transition-delay: .15s; }
+  .es-js .es-feature p { transition-delay: .28s; }
+  .es-js .es-feature.is-in .es-shot, .es-js .es-feature.is-in h3, .es-js .es-feature.is-in p { opacity: 1; transform: none; }
+  .es-feature .es-shot img { transition: transform .5s var(--es-ease), box-shadow .5s var(--es-ease); }
+  .es-feature .es-shot:hover img { transform: translateY(-6px); box-shadow: 0 24px 48px -28px rgb(0 0 0 / .45); }
+
+  /* Privacy band: slow sheen + sentence-by-sentence heading */
+  .es-band::before { content: ""; position: absolute; inset: -50% auto -50% 0; width: 40%; z-index: -1; background: linear-gradient(100deg, transparent, rgb(255 255 255 / .10), transparent); transform: translateX(-150%) skewX(-12deg); animation: es-sheen 9s ease-in-out infinite; }
+  .es-js .es-band h2 span { display: inline-block; opacity: 0; transform: translateY(.4em); filter: blur(4px); transition: opacity .7s var(--es-ease), transform .7s var(--es-ease), filter .7s var(--es-ease); transition-delay: calc(var(--i) * 220ms); }
+  .es-js .es-band p, .es-js .es-band a { opacity: 0; transition: opacity .8s ease .75s; }
+  .es-js .es-band.is-in h2 span { opacity: 1; transform: none; filter: none; }
+  .es-js .es-band.is-in p, .es-js .es-band.is-in a { opacity: 1; }
+  .es-band a { display: inline-block; transition: transform .3s var(--es-ease); }
+  .es-band a:hover { transform: translateX(4px); }
+
+  /* Day and night: phones fan out */
+  .es-pair img { transition: transform 1.1s var(--es-ease), opacity .8s ease; }
+  .es-js .es-pair img { opacity: 0; }
+  .es-js .es-pair img:first-child { transform: translateX(30%) rotate(0deg); }
+  .es-js .es-pair img:last-child { transform: translateX(-30%) rotate(0deg); }
+  .es-js .es-pair.is-in img { opacity: 1; }
+  .es-js .es-pair.is-in img:first-child { transform: translateY(-6px) rotate(-4deg); }
+  .es-js .es-pair.is-in img:last-child { transform: translateY(-6px) rotate(4deg); transition-delay: .08s; }
+
+  /* FAQ: smooth open/close where supported */
+  .es-faq details::details-content { block-size: 0; overflow: hidden; transition: block-size .45s var(--es-ease), content-visibility .45s allow-discrete; }
+  .es-faq details[open]::details-content { block-size: auto; }
+  .es-faq summary::after { transition: transform .35s var(--es-ease); }
+  .es-faq details[open] summary::after { transform: rotate(180deg); }
+  .es-faq details { transition: border-color .3s ease, opacity .8s var(--es-ease), transform .8s var(--es-ease); }
+  .es-faq details:hover { border-color: color-mix(in srgb, var(--es-pri) 40%, var(--es-line)); }
+
+  /* Closing card */
+  .es-celebrate { display: block; animation: es-bob 6s ease-in-out infinite; }
+
+  /* Buttons */
+  .es-play:not(.soon) { transition: transform .3s var(--es-ease), box-shadow .3s var(--es-ease); }
+  .es-play:not(.soon):hover, .es-play:not(.soon):focus-visible { transform: translateY(-2px); box-shadow: 0 10px 24px -12px var(--es-pri); }
+  .es-play.soon { transition: border-color .3s ease, color .3s ease; }
+  .es-play.soon:hover { border-color: var(--es-pri); color: var(--es-ink); }
+  .es-top nav a { transition: color .2s ease, background-color .2s ease; }
+  .es-top nav a:hover { background: color-mix(in srgb, var(--es-pri) 8%, transparent); }
+
+  /* Privacy policy page */
+  .es-policy .es-doc { animation: es-rise .9s var(--es-ease) both .1s; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .es-layer { transition: none; transform: none !important; }
+}
+
+@keyframes es-rise { from { opacity: 0; transform: translateY(22px); } to { opacity: 1; transform: none; } }
+@keyframes es-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes es-phone-in { from { opacity: 0; transform: translateY(40px) scale(.96); } to { opacity: 1; transform: none; } }
+@keyframes es-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+@keyframes es-drift { from { transform: translateX(0) scale(1); } to { transform: translateX(-12px) scale(1.02); } }
+@keyframes es-breathe { 0%, 100% { opacity: .4; transform: scale(.95); } 50% { opacity: .7; transform: scale(1.05); } }
+@keyframes es-sheen { 0% { transform: translateX(-150%) skewX(-12deg); } 55%, 100% { transform: translateX(300%) skewX(-12deg); } }
+@keyframes es-bob { 0%, 100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-8px) rotate(-1deg); } }
