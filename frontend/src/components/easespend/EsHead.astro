@@ -1,0 +1,34 @@
+---
+import '../../styles/easespend.css';
+interface Props { title: string; description: string; path: string }
+const { title, description, path } = Astro.props;
+const url = `https://zyppi.in${path}`;
+const og = 'https://zyppi.in/easespend/og-feature-1024x500.png';
+---
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>{title}</title>
+<meta name="description" content={description} />
+<meta name="robots" content="index, follow" />
+<link rel="canonical" href={url} />
+<link rel="icon" type="image/png" href="/easespend/icon-512.png" />
+<link rel="apple-touch-icon" href="/easespend/icon-512.png" />
+<meta name="color-scheme" content="light dark" />
+<meta name="theme-color" content="#EDF1F1" media="(prefers-color-scheme: light)" />
+<meta name="theme-color" content="#0D131F" media="(prefers-color-scheme: dark)" />
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="Zyppi" />
+<meta property="og:url" content={url} />
+<meta property="og:title" content={title} />
+<meta property="og:description" content={description} />
+<meta property="og:image" content={og} />
+<meta property="og:image:width" content="1024" />
+<meta property="og:image:height" content="500" />
+<meta property="og:locale" content="en_IN" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content={title} />
+<meta name="twitter:description" content={description} />
+<meta name="twitter:image" content={og} />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=Inter:wght@400;500;600&display=swap" />

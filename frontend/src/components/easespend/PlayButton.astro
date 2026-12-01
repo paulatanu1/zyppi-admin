@@ -1,0 +1,8 @@
+---
+import { PLAY_URL, PLAY_LIVE } from './config';
+interface Props { size?: 'sm' | 'lg' }
+const { size = 'lg' } = Astro.props;
+---
+{PLAY_LIVE
+  ? <a class={`es-play ${size}`} href={PLAY_URL} target="_blank" rel="noopener">Get it on Google Play</a>
+  : <span class={`es-play soon ${size}`} aria-disabled="true">Coming soon to Google Play</span>}

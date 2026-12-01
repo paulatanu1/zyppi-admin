@@ -1,0 +1,18 @@
+---
+import PlayButton from './PlayButton.astro';
+interface Props { home?: boolean }
+const { home = false } = Astro.props;
+const base = home ? '' : '/easespend';
+---
+<a class="es-skip" href="#main">Skip to content</a>
+<header class="es-top es-gutter">
+  <div class="es-wrap">
+    <a class="es-logo" href="/easespend"><img src="/easespend/icon-512.png" alt="" width="36" height="36" />EaseSpend</a>
+    <nav aria-label="EaseSpend">
+      <a href={`${base}#features`}>Features</a>
+      <a href="/easespend/privacy-policy">Privacy</a>
+      <a href={`${base}#faq`}>FAQ</a>
+    </nav>
+    <PlayButton size="sm" />
+  </div>
+</header>

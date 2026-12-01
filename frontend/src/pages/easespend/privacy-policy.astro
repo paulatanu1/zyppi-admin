@@ -1,0 +1,25 @@
+---
+// EaseSpend privacy policy. Source of truth: EaseSpend repo docs/release/privacy-policy.md.
+// Copy it into src/data/easespend-privacy-policy.md when it changes. No analytics on purpose.
+import EsHead from '../../components/easespend/EsHead.astro';
+import EsHeader from '../../components/easespend/EsHeader.astro';
+import EsFooter from '../../components/easespend/EsFooter.astro';
+import { Content } from '../../data/easespend-privacy-policy.md';
+---
+<!doctype html>
+<html lang="en-IN">
+<head>
+  <EsHead title="EaseSpend privacy policy · Zyppi"
+    description="EaseSpend keeps your expenses on your phone. Optional backup goes only to your own Google Drive. Zyppi never sees your data."
+    path="/easespend/privacy-policy" />
+</head>
+<body>
+  <EsHeader />
+  <main id="main" class="es-policy es-gutter">
+    <article class="es-doc">
+      <Content />
+    </article>
+  </main>
+  <EsFooter />
+</body>
+</html>
