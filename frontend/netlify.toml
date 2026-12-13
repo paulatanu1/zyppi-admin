@@ -12,6 +12,20 @@
   status = 301
   force = true
 
+# Partner app APKs (Batch 6S): stable links to the latest published build
+# in Cloud Storage (releases/{app}/latest.apk). 302, never cached.
+[[redirects]]
+  from = "/download/seller"
+  to = "https://firebasestorage.googleapis.com/v0/b/zippy-app-2024.firebasestorage.app/o/releases%2Fseller%2Flatest.apk?alt=media"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/download/rider"
+  to = "https://firebasestorage.googleapis.com/v0/b/zippy-app-2024.firebasestorage.app/o/releases%2Frider%2Flatest.apk?alt=media"
+  status = 302
+  force = true
+
 # Unauthenticated admin deep-links → admin login
 [[redirects]]
   from = "/admin/*"
@@ -31,3 +45,8 @@
   for = "/assets/*"
   [headers.values]
     Cache-Control = "public, max-age=31536000, immutable"
+
+[[headers]]
+  for = "/download/*"
+  [headers.values]
+    Cache-Control = "no-store"

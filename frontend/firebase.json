@@ -3,6 +3,18 @@
     "target": "website",
     "public": "dist",
     "ignore": ["firebase.json", "**/.*", "**/node_modules/**"],
+    "redirects": [
+      {
+        "regex": "^/download/seller/?$",
+        "destination": "https://firebasestorage.googleapis.com/v0/b/zippy-app-2024.firebasestorage.app/o/releases%2Fseller%2Flatest.apk?alt=media",
+        "type": 302
+      },
+      {
+        "regex": "^/download/rider/?$",
+        "destination": "https://firebasestorage.googleapis.com/v0/b/zippy-app-2024.firebasestorage.app/o/releases%2Frider%2Flatest.apk?alt=media",
+        "type": 302
+      }
+    ],
     "headers": [
       {
         "source": "**",
@@ -21,6 +33,10 @@
       {
         "source": "/_astro/**",
         "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }]
+      },
+      {
+        "source": "/download/**",
+        "headers": [{ "key": "Cache-Control", "value": "no-store" }]
       }
     ]
   }
