@@ -1,0 +1,277 @@
+---
+/**
+ * Download page for a partner app distributed as an APK from this website
+ * (Batch 6S §2.2): Zyppi Seller (/partners/seller-app) and Zyppi Delivery
+ * (/partners/delivery-app).
+ *
+ * The version, size, date, file SHA-256, signing-certificate SHA-256 and
+ * release notes are read live in the browser from Firestore's public REST
+ * endpoint for config/appReleases (public read, written only by the
+ * adminPublishRelease Cloud Function). No Firebase SDK. If the read fails,
+ * the page says "See the latest version in the app".
+ *
+ * The big button goes to /download/{seller|rider}, a 302 redirect (see
+ * frontend/firebase.json and netlify.toml) to releases/{app}/latest.apk in
+ * Cloud Storage.
+ */
+interface Props {
+  /** The key in config/appReleases and in /download/{app}. */
+  app: 'seller' | 'rider';
+  /** Android app name, as on the phone's home screen. */
+  name: string;
+  kickerEn: string;
+  kickerBn: string;
+  leadEn: string;
+  leadBn: string;
+}
+const { app, name, kickerEn, kickerBn, leadEn, leadBn } = Astro.props;
+const downloadHref = `/download/${app}`;
+const fileName = `zyppi-${app}-<version>.apk`;
+---
+<div class="page" data-page="partner-app">
+  <section class="hero gutter">
+    <div class="wrap grid">
+      <div class="copy">
+        <span class="kicker"><i></i><span data-en={kickerEn} data-bn={kickerBn}>{kickerEn}</span></span>
+        <h1>
+          <span class="line"><span>{name}</span></span>
+          <span class="line"><span class="pink" data-en="for Android." data-bn="অ্যান্ড্রয়েডের জন্য।">for Android.</span></span>
+        </h1>
+        <p class="lead" data-en={leadEn} data-bn={leadBn}>{leadEn}</p>
+        <div class="ctas anim get">
+          <a class="bigbtn" href={downloadHref} rel="nofollow"><span data-en="Download APK" data-bn="APK ডাউনলোড করুন">Download APK</span> <span class="arr" aria-hidden="true">↓</span></a>
+          <button class="ghost" type="button" data-scroll="install"><span data-en="How to install" data-bn="কীভাবে ইনস্টল করবেন">How to install</span> <span class="arr" aria-hidden="true">↓</span></button>
+        </div>
+        <p class="pa-small" data-en="Free. Android only. Download it only from zyppi.in, never from a WhatsApp forward." data-bn="বিনামূল্যে। শুধু অ্যান্ড্রয়েড। শুধু zyppi.in থেকে ডাউনলোড করুন, কখনও হোয়াটসঅ্যাপে আসা ফাইল থেকে নয়।">Free. Android only. Download it only from zyppi.in, never from a WhatsApp forward.</p>
+      </div>
+      <aside class="pa-card" aria-labelledby="pa-card-title" aria-live="polite">
+        <h2 id="pa-card-title" data-en="Latest version" data-bn="সর্বশেষ সংস্করণ">Latest version</h2>
+        <dl>
+          <div><dt data-en="Version" data-bn="সংস্করণ">Version</dt><dd id="pa-version" data-en="Loading…" data-bn="লোড হচ্ছে…">Loading…</dd></div>
+          <div><dt data-en="Size" data-bn="সাইজ">Size</dt><dd id="pa-size">—</dd></div>
+          <div><dt data-en="Released" data-bn="প্রকাশ">Released</dt><dd id="pa-date">—</dd></div>
+          <div class="hash"><dt data-en="File SHA-256" data-bn="ফাইলের SHA-256">File SHA-256</dt><dd><code id="pa-sha">—</code></dd></div>
+          <div class="hash"><dt data-en="Signing certificate SHA-256" data-bn="সাইনিং সার্টিফিকেটের SHA-256">Signing certificate SHA-256</dt><dd><code id="pa-cert">—</code></dd></div>
+        </dl>
+        <p id="pa-status" class="pa-status" hidden></p>
+      </aside>
+    </div>
+  </section>
+
+  <section class="sec tight gutter" id="notes">
+    <div class="wrap grid">
+      <h2 class="sec-title" data-en="What's new." data-bn="নতুন কী আছে।">What's new.</h2>
+      <div class="pa-notes"><p id="pa-notes" data-en="See the latest version in the app." data-bn="সর্বশেষ সংস্করণ অ্যাপে দেখুন।">See the latest version in the app.</p></div>
+    </div>
+  </section>
+
+  <section class="sec tight gutter" id="install">
+    <div class="wrap grid">
+      <h2 class="sec-title" data-en="Install in four steps." data-bn="চার ধাপে ইনস্টল।">Install in four steps.</h2>
+      <div class="flow">
+        <div class="fl"><h3 data-en="Download" data-bn="ডাউনলোড">Download</h3><p data-en="Open this page in Chrome on your phone and tap Download APK. If Chrome asks, tap Download anyway." data-bn="ফোনের Chrome-এ এই পাতা খুলে Download APK চাপুন। Chrome জিজ্ঞেস করলে Download anyway চাপুন।">Open this page in Chrome on your phone and tap Download APK. If Chrome asks, tap Download anyway.</p></div>
+        <div class="fl"><h3 data-en="Open the file" data-bn="ফাইল খুলুন">Open the file</h3><p data-en="Tap the finished download in the notification, or open Files → Downloads and tap the APK." data-bn="নোটিফিকেশনে ডাউনলোড হওয়া ফাইলে চাপুন, বা Files → Downloads খুলে APK-তে চাপুন।">Tap the finished download in the notification, or open Files → Downloads and tap the APK.</p></div>
+        <div class="fl"><h3 data-en="Allow this source" data-bn="অনুমতি দিন">Allow this source</h3><p data-en="The first time, Android says it can't install unknown apps from this source. Tap Settings, turn on Allow from this source (Install unknown apps), then go back." data-bn="প্রথমবার অ্যান্ড্রয়েড বলবে এই উৎস থেকে অজানা অ্যাপ ইনস্টল করা যাবে না। Settings চাপুন, Allow from this source (Install unknown apps) চালু করে ফিরে আসুন।">The first time, Android says it can't install unknown apps from this source. Tap Settings, turn on Allow from this source (Install unknown apps), then go back.</p></div>
+        <div class="fl"><h3 data-en="Install and open" data-bn="ইনস্টল করে খুলুন">Install and open</h3><p data-en={`Tap Install, then Open. You can turn Allow from this source off again afterwards. ${name} shows a message when a new version is ready.`} data-bn={`Install, তারপর Open চাপুন। পরে Allow from this source আবার বন্ধ করতে পারেন। নতুন সংস্করণ এলে ${name} নিজেই জানাবে।`}>Tap Install, then Open. You can turn Allow from this source off again afterwards. {name} shows a message when a new version is ready.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec tight gutter" id="phones">
+    <div class="wrap grid">
+      <h2 class="sec-title" data-en="If your phone asks something else." data-bn="ফোন অন্য কিছু জিজ্ঞেস করলে।">If your phone asks something else.</h2>
+      <p class="pa-intro" data-en="Menu names differ a little between phones and Android versions. Look for the closest match." data-bn="ফোন ও অ্যান্ড্রয়েড সংস্করণ অনুযায়ী মেনুর নাম একটু আলাদা হয়। সবচেয়ে কাছের নামটি খুঁজুন।">Menu names differ a little between phones and Android versions. Look for the closest match.</p>
+      <div class="bento">
+        <article class="tile w6 short">
+          <span class="tg" data-en="Google Play Protect" data-bn="Google Play Protect">Google Play Protect</span>
+          <h3 data-en="“Unsafe app blocked” or “App scan”." data-bn="“Unsafe app blocked” বা “App scan”।">“Unsafe app blocked” or “App scan”.</h3>
+          <p data-en={`Play Protect checks apps that don't come from Google Play. If it warns you, tap More details → Install anyway. If it offers to scan the app, you can let it. Only do this for a file you downloaded from zyppi.in.`} data-bn={`Google Play-র বাইরের অ্যাপ Play Protect পরীক্ষা করে। সতর্ক করলে More details → Install anyway চাপুন। স্ক্যান করতে চাইলে করতে দিতে পারেন। শুধু zyppi.in থেকে নামানো ফাইলের জন্যই এটা করবেন।`}>Play Protect checks apps that don't come from Google Play. If it warns you, tap More details → Install anyway. If it offers to scan the app, you can let it. Only do this for a file you downloaded from zyppi.in.</p>
+        </article>
+        <article class="tile w6 short">
+          <span class="tg" data-en="Xiaomi, Redmi, POCO (MIUI, HyperOS)" data-bn="Xiaomi, Redmi, POCO (MIUI, HyperOS)">Xiaomi, Redmi, POCO (MIUI, HyperOS)</span>
+          <h3 data-en="Allow Chrome, then pass the security check." data-bn="Chrome-কে অনুমতি দিন, তারপর সিকিউরিটি চেক।">Allow Chrome, then pass the security check.</h3>
+          <p data-en="Settings → Apps → Manage apps → Chrome → Install unknown apps → allow. The phone may scan the APK and show a risk warning with a short countdown: tick that you understand the risk, then tap Install anyway. If Install is blocked, open Security → Settings and turn off any setting that blocks installs from outside the store, then try again." data-bn="Settings → Apps → Manage apps → Chrome → Install unknown apps → অনুমতি দিন। ফোন APK স্ক্যান করে অল্প সময়ের কাউন্টডাউনসহ ঝুঁকির সতর্কতা দেখাতে পারে: ঝুঁকি বুঝেছেন টিক দিয়ে Install anyway চাপুন। Install বন্ধ থাকলে Security → Settings খুলে স্টোরের বাইরের ইনস্টল আটকানোর সেটিং বন্ধ করে আবার চেষ্টা করুন।">Settings → Apps → Manage apps → Chrome → Install unknown apps → allow. The phone may scan the APK and show a risk warning with a short countdown: tick that you understand the risk, then tap Install anyway. If Install is blocked, open Security → Settings and turn off any setting that blocks installs from outside the store, then try again.</p>
+        </article>
+        <article class="tile w6 short">
+          <span class="tg" data-en="Samsung (One UI)" data-bn="Samsung (One UI)">Samsung (One UI)</span>
+          <h3 data-en="Turn off Auto Blocker for the install." data-bn="ইনস্টলের সময় Auto Blocker বন্ধ রাখুন।">Turn off Auto Blocker for the install.</h3>
+          <p data-en="Newer Samsung phones block every app from outside Galaxy Store and Google Play while Auto Blocker is on. Settings → Security and privacy → Auto Blocker → off. Then allow your browser or My Files under Settings → Apps → ⋮ → Special access → Install unknown apps. You can turn Auto Blocker back on after installing." data-bn="নতুন Samsung ফোনে Auto Blocker চালু থাকলে Galaxy Store ও Google Play-র বাইরের সব অ্যাপ আটকে যায়। Settings → Security and privacy → Auto Blocker → বন্ধ। তারপর Settings → Apps → ⋮ → Special access → Install unknown apps-এ ব্রাউজার বা My Files-কে অনুমতি দিন। ইনস্টলের পরে Auto Blocker আবার চালু করতে পারেন।">Newer Samsung phones block every app from outside Galaxy Store and Google Play while Auto Blocker is on. Settings → Security and privacy → Auto Blocker → off. Then allow your browser or My Files under Settings → Apps → ⋮ → Special access → Install unknown apps. You can turn Auto Blocker back on after installing.</p>
+        </article>
+        <article class="tile w6 short">
+          <span class="tg" data-en="Vivo, iQOO, Oppo, Realme, OnePlus" data-bn="Vivo, iQOO, Oppo, Realme, OnePlus">Vivo, iQOO, Oppo, Realme, OnePlus</span>
+          <h3 data-en="Confirm it's you, then install." data-bn="নিজেকে নিশ্চিত করে ইনস্টল করুন।">Confirm it's you, then install.</h3>
+          <p data-en="Allow the browser or file manager under Settings → Security (or Privacy, or Apps → Special app access) → Install unknown apps. These phones may scan the APK first, and some ask for your screen lock or account password before installing. Choose Install or Continue installation, not Install from store." data-bn="Settings → Security (বা Privacy, বা Apps → Special app access) → Install unknown apps-এ ব্রাউজার বা ফাইল ম্যানেজারকে অনুমতি দিন। এই ফোনগুলো আগে APK স্ক্যান করতে পারে, কিছু ফোন ইনস্টলের আগে স্ক্রিন লক বা অ্যাকাউন্টের পাসওয়ার্ড চায়। Install বা Continue installation বেছে নিন, Install from store নয়।">Allow the browser or file manager under Settings → Security (or Privacy, or Apps → Special app access) → Install unknown apps. These phones may scan the APK first, and some ask for your screen lock or account password before installing. Choose Install or Continue installation, not Install from store.</p>
+        </article>
+        <article class="tile w6 short">
+          <span class="tg" data-en="Updating" data-bn="আপডেট">Updating</span>
+          <h3 data-en="Install over the top. Don't uninstall." data-bn="পুরোনোটার উপরেই ইনস্টল করুন। আনইনস্টল নয়।">Install over the top. Don't uninstall.</h3>
+          <p data-en={`Download the new APK and install it the same way; ${name} keeps your sign-in and settings. Uninstalling first deletes data saved on the phone.`} data-bn={`নতুন APK ডাউনলোড করে একইভাবে ইনস্টল করুন; ${name} আপনার সাইন-ইন ও সেটিংস রেখে দেয়। আগে আনইনস্টল করলে ফোনে রাখা তথ্য মুছে যায়।`}>Download the new APK and install it the same way; {name} keeps your sign-in and settings. Uninstalling first deletes data saved on the phone.</p>
+        </article>
+        <article class="tile w6 short">
+          <span class="tg" data-en="“App not installed”" data-bn="“App not installed”">“App not installed”</span>
+          <h3 data-en="Stop and check the file." data-bn="থামুন, ফাইলটি যাচাই করুন।">Stop and check the file.</h3>
+          <p data-en="Android refuses an update that isn't signed with the same key as the app you have, or is older than it. Download again from this page. If it still fails, write to us before uninstalling anything." data-bn="যে অ্যাপ আছে তার একই কী দিয়ে সাইন না হলে, বা তার চেয়ে পুরোনো হলে, অ্যান্ড্রয়েড আপডেট নেয় না। এই পাতা থেকে আবার ডাউনলোড করুন। তবুও না হলে কিছু আনইনস্টল করার আগে আমাদের লিখুন।">Android refuses an update that isn't signed with the same key as the app you have, or is older than it. Download again from this page. If it still fails, write to us before uninstalling anything.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec tight gutter" id="verify">
+    <div class="wrap grid">
+      <h2 class="sec-title" data-en="How to verify the file." data-bn="ফাইলটি কীভাবে যাচাই করবেন।">How to verify the file.</h2>
+      <div class="doc">
+        <section>
+          <h3 data-en="File SHA-256" data-bn="ফাইলের SHA-256">File SHA-256</h3>
+          <div>
+            <p data-en="On a computer, work out the SHA-256 of the downloaded APK and compare it with File SHA-256 above. Every character must match." data-bn="কম্পিউটারে ডাউনলোড করা APK-র SHA-256 বের করে উপরের File SHA-256-এর সঙ্গে মেলান। প্রতিটি অক্ষর মিলতে হবে।">On a computer, work out the SHA-256 of the downloaded APK and compare it with File SHA-256 above. Every character must match.</p>
+            <pre class="pa-code"><code>{`# Windows (Command Prompt)
+certutil -hashfile ${fileName} SHA256
+# macOS
+shasum -a 256 ${fileName}
+# Linux
+sha256sum ${fileName}`}</code></pre>
+          </div>
+        </section>
+        <section>
+          <h3 data-en="Signing certificate" data-bn="সাইনিং সার্টিফিকেট">Signing certificate</h3>
+          <div>
+            <p data-en="This proves the APK was signed by Zyppi. With the Android SDK build tools, or with Java's keytool, print the certificate and compare its SHA-256 with Signing certificate SHA-256 above. Capital letters and colons don't matter." data-bn="এতে প্রমাণ হয় APK-টি Zyppi সাইন করেছে। Android SDK build tools বা Java-র keytool দিয়ে সার্টিফিকেট দেখুন, তার SHA-256 উপরের Signing certificate SHA-256-এর সঙ্গে মেলান। বড় হাতের অক্ষর আর কোলনে কিছু যায় আসে না।">This proves the APK was signed by Zyppi. With the Android SDK build tools, or with Java's keytool, print the certificate and compare its SHA-256 with Signing certificate SHA-256 above. Capital letters and colons don't matter.</p>
+            <pre class="pa-code"><code>{`apksigner verify --print-certs ${fileName}
+#   Signer #1 certificate SHA-256 digest: …
+keytool -printcert -jarfile ${fileName}
+#   SHA256: …`}</code></pre>
+          </div>
+        </section>
+        <section>
+          <h3 data-en="If they don't match" data-bn="না মিললে">If they don't match</h3>
+          <p data-en="Don't install the file, and delete it. Tell us where you got it at admin@zyppi.in." data-bn="ফাইলটি ইনস্টল করবেন না, মুছে দিন। কোথা থেকে পেয়েছেন admin@zyppi.in-এ জানান।">Don't install the file, and delete it. Tell us where you got it at admin@zyppi.in.</p>
+        </section>
+      </div>
+    </div>
+  </section>
+
+  <section class="final gutter">
+    <div class="wrap grid">
+      <h2><span data-en="Stuck installing?" data-bn="ইনস্টলে আটকে গেছেন?">Stuck installing?</span> <em data-en="Write to us." data-bn="আমাদের লিখুন।">Write to us.</em></h2>
+      <p class="pa-support"><span data-en="Email admin@zyppi.in with your phone model and a screenshot of the message you see." data-bn="আপনার ফোনের মডেল আর যে মেসেজ দেখছেন তার স্ক্রিনশট দিয়ে admin@zyppi.in-এ ইমেল করুন।">Email admin@zyppi.in with your phone model and a screenshot of the message you see.</span></p>
+      <div class="ctas">
+        <a class="bigbtn" href="mailto:admin@zyppi.in"><span>admin@zyppi.in</span> <span class="arr" aria-hidden="true">→</span></a>
+        <a class="ghost" href="/contact"><span data-en="Contact page" data-bn="যোগাযোগের পাতা">Contact page</span> <span class="arr" aria-hidden="true">→</span></a>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script is:inline define:vars={{ app }}>
+  // Live release details from config/appReleases (public read). Values are
+  // written with textContent only; nothing from the response becomes HTML.
+  (function () {
+    var URL = 'https://firestore.googleapis.com/v1/projects/zippy-app-2024/databases/(default)/documents/config/appReleases';
+    var HEX = /^[0-9a-f]{64}$/;
+    var el = function (id) { return document.getElementById(id); };
+    var bn = function () { return document.documentElement.lang === 'bn'; };
+
+    // Firestore REST value → plain JS value.
+    function val(f) {
+      if (!f || typeof f !== 'object') return null;
+      if ('stringValue' in f) return f.stringValue;
+      if ('integerValue' in f) return Number(f.integerValue);
+      if ('doubleValue' in f) return Number(f.doubleValue);
+      if ('booleanValue' in f) return f.booleanValue;
+      if ('timestampValue' in f) return f.timestampValue;
+      if ('mapValue' in f) {
+        var out = {}, m = (f.mapValue && f.mapValue.fields) || {};
+        for (var k in m) out[k] = val(m[k]);
+        return out;
+      }
+      return null;
+    }
+
+    // Static text that follows the language switch (site.ts reads data-en / data-bn).
+    function setBilingual(node, en, bnText) {
+      if (!node) return;
+      node.setAttribute('data-en', en);
+      node.setAttribute('data-bn', bnText);
+      node.textContent = bn() ? bnText : en;
+    }
+    // Live values: plain text, no longer swapped by the language switch.
+    function setValue(id, text) {
+      var node = el(id);
+      if (!node) return;
+      node.removeAttribute('data-en');
+      node.removeAttribute('data-bn');
+      node.textContent = text;
+    }
+
+    function fail() {
+      setValue('pa-version', '—');
+      var s = el('pa-status');
+      if (s) { setBilingual(s, 'See the latest version in the app.', 'সর্বশেষ সংস্করণ অ্যাপে দেখুন।'); s.hidden = false; }
+    }
+
+    function show(r) {
+      setValue('pa-version', r.latestVersionName + ' (build ' + r.latestVersionCode + ')');
+      setValue('pa-size', (r.sizeBytes / 1048576).toFixed(1) + ' MB');
+      var d = r.publishedAt ? new Date(r.publishedAt) : null;
+      setValue('pa-date', d && !isNaN(d.getTime())
+        ? d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
+        : '—');
+      setValue('pa-sha', r.sha256);
+      setValue('pa-cert', r.certSha256);
+      // Notes follow the site language: Bengali when the page is Bengali and
+      // releaseNotes.bn is filled, otherwise English (QA W-1).
+      var note = function (k) {
+        var n = r.releaseNotes && r.releaseNotes[k];
+        return typeof n === 'string' ? n.trim() : '';
+      };
+      var notesEn = note('en'), notesBn = note('bn');
+      if (notesEn || notesBn) {
+        setBilingual(el('pa-notes'),
+          notesEn || 'See the latest version in the app.',
+          notesBn || notesEn || 'সর্বশেষ সংস্করণ অ্যাপে দেখুন।');
+      }
+    }
+
+    var ctl = typeof AbortController === 'function' ? new AbortController() : null;
+    var timer = setTimeout(function () { if (ctl) ctl.abort(); }, 10000);
+    fetch(URL, { cache: 'no-store', signal: ctl ? ctl.signal : undefined })
+      .then(function (res) { if (!res.ok) throw new Error(String(res.status)); return res.json(); })
+      .then(function (doc) {
+        var r = val(doc && doc.fields && doc.fields[app]);
+        var ok = r && typeof r === 'object'
+          && typeof r.latestVersionName === 'string' && r.latestVersionName
+          && typeof r.latestVersionCode === 'number' && r.latestVersionCode > 0
+          && typeof r.sizeBytes === 'number' && r.sizeBytes > 0
+          && typeof r.sha256 === 'string' && HEX.test(r.sha256)
+          && typeof r.certSha256 === 'string' && HEX.test(r.certSha256);
+        if (ok) show(r); else fail();
+      })
+      .catch(fail)
+      .then(function () { clearTimeout(timer); });
+  })();
+</script>
+
+<style>
+  .pa-card{grid-column:8 / span 5;align-self:center;background:var(--surface);border:1px solid var(--line);border-radius:28px;padding:28px;display:flex;flex-direction:column;gap:16px;min-width:0}
+  .pa-card h2{font-size:22px;letter-spacing:-.03em}
+  .pa-card dl{margin:0;display:flex;flex-direction:column;gap:12px}
+  .pa-card dl div{display:flex;justify-content:space-between;gap:16px;border-bottom:1px solid var(--line);padding-bottom:12px}
+  .pa-card dl div.hash{flex-direction:column;gap:6px}
+  .pa-card dt{color:var(--ink3);font-size:14px;font-weight:700}
+  .pa-card dd{margin:0;font-weight:800;text-align:right;min-width:0}
+  .pa-card .hash dd{text-align:left}
+  .pa-card code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;font-weight:600;word-break:break-all;user-select:all;color:var(--ink)}
+  .pa-status{margin:0;color:var(--ink2);font-size:15px}
+  .pa-small{margin:0;color:var(--ink3);font-size:15px;max-width:34em}
+  .pa-notes{grid-column:1 / span 8}
+  .pa-notes p{margin:0;font-size:18px;color:var(--ink2);white-space:pre-line}
+  .pa-intro{grid-column:1 / span 8;margin:-24px 0 32px;color:var(--ink2);font-size:17px}
+  .doc .pa-code{margin:14px 0 0;background:var(--tile);border-radius:14px;padding:14px 16px;overflow-x:auto;font-size:13px;line-height:1.6}
+  .doc .pa-code code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--ink)}
+  .pa-support{grid-column:1 / span 9;margin:24px 0 0;color:var(--ink2);font-size:18px}
+  @media (max-width:900px){
+    .pa-card,.pa-notes,.pa-intro,.pa-support{grid-column:1 / -1}
+    .pa-card{margin-top:8px}
+    .pa-intro{margin-top:-12px}
+  }
+</style>
