@@ -24,7 +24,11 @@ Design: Variant A · Market. Fonts: Sora + Manrope (self-hosted).
 
 - Node 24.15 or newer (`.nvmrc`: `nvm use`). The system Node 24.13 is too old for Angular CLI 22.
 - For the local backend: JDK 21 and firebase-tools. Run the emulators from
-  `customer-app/zyppi-APP` (`firebase emulators:start`).
+  `customer-app/zyppi-APP` under the demo project, so nothing can reach
+  production: `firebase emulators:start --only auth,firestore,functions,storage --project demo-zyppi`
+  (build `functions/` first), then seed them:
+  `FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 FIREBASE_STORAGE_EMULATOR_HOST=127.0.0.1:9199 GCLOUD_PROJECT=demo-zyppi npm --prefix functions run seed`.
+  The functions emulator asks for `SELLER_WEB_API_KEY` (no default); any placeholder works locally.
 
 ## Commands
 

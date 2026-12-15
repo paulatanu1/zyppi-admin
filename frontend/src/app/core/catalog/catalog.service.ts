@@ -97,10 +97,14 @@ export class CatalogService {
     return p;
   }
 
-  /** Active products by id, in the order asked (`documentId in` takes 30 per query). */
-  async productsByIds(ids: readonly string[]): Promise<Product[]> {
+  /**
+   * Active products by id, in the order asked (`documentId in` takes 30 per
+   * query). `fresh` re-reads them all (the cart and checkout want current
+   * prices); otherwise products already read this session are reused.
+   */
+  async productsByIds(ids: readonly string[], fresh = false): Promise<Product[]> {
     if (!this.browser) return [];
-    const missing = [...new Set(ids)].filter((id) => !this.products.has(id));
+    const missing = [...new Set(ids)].filter((id) => fresh || !this.products.has(id));
     if (missing.length) {
       await this.session();
       for (let i = 0; i < missing.length; i += 30) {
@@ -113,6 +117,11 @@ export class CatalogService {
       }
     }
     return ids.map((id) => this.products.get(id)).filter((p): p is Product => !!p);
+  }
+
+  /** What this session knows about a product: undefined = not read yet, null = not for sale. */
+  known(id: string): Product | null | undefined {
+    return this.products.get(id);
   }
 
   /** Active products in a category, by name (index: isActive, categoryId, name). */

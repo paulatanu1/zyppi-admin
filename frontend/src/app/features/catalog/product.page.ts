@@ -5,12 +5,14 @@ import { RouterLink } from '@angular/router';
 import { cardPrice, Category, formatPaise, percentOff, Product } from '../../core/catalog/catalog.models';
 import { CatalogService } from '../../core/catalog/catalog.service';
 import { LocationStore } from '../../core/location/location.store';
+import { CartStore } from '../../core/cart/cart.store';
 import { loadState } from './load-state';
+import { AddToCart } from '../../shared/add-to-cart';
 
 /** /p/:id: photo, pack sizes, the area's price and stock, description. */
 @Component({
   selector: 'z-product-page',
-  imports: [RouterLink],
+  imports: [RouterLink, AddToCart],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="z-wrap py-6">
@@ -74,7 +76,14 @@ import { loadState } from './load-state';
                     <button type="button" class="cursor-pointer border-0 bg-transparent p-0 font-extrabold text-brand-text underline" (click)="loc.openPicker()">Set your location</button>
                   </p>
                 }
-                <p class="text-sm text-ink3">Adding to cart arrives with checkout.</p>
+                @if (variant(); as v) {
+                  <div class="flex max-w-sm flex-col gap-2">
+                    <z-add-to-cart [product]="p" [variantId]="v.id" [soldOut]="!price()?.inStock" [large]="true" />
+                    @if (cart.count() > 0) {
+                      <a routerLink="/cart" class="text-sm font-extrabold text-brand-text">View cart ({{ cart.count() }}) →</a>
+                    }
+                  </div>
+                }
 
                 @if (p.description) {
                   <section class="flex flex-col gap-2 border-t border-line pt-5">
@@ -103,6 +112,7 @@ export class ProductPage {
   private readonly title = inject(Title);
   private readonly meta = inject(Meta);
   protected readonly loc = inject(LocationStore);
+  protected readonly cart = inject(CartStore);
 
   protected readonly product = signal<Product | null>(null);
   protected readonly category = signal<Category | null>(null);

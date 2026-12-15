@@ -9,7 +9,7 @@ import {
   GoogleAuthProvider,
   linkWithCredential,
   linkWithPopup,
-  onAuthStateChanged,
+  onIdTokenChanged,
   sendPasswordResetEmail,
   signInAnonymously,
   signInWithCredential,
@@ -39,13 +39,8 @@ interface AuthState {
   profileLoaded: boolean;
   busy: boolean;
   error: string | null;
-  /**
-   * Set when a guest logs into an account that already existed: the guest's
-   * uid, whose cart (users/{guestUid}/cart) the CartStore copies over and
-   * then clears with takeGuestMerge(). Linking keeps the uid, so a new
-   * account (register, or a first Google login) never sets this.
-   */
-  guestUidToMerge: string | null;
+  /** users/{uid}.walletPaise: the spendable wallet balance (0 for a guest). */
+  walletPaise: number;
 }
 
 const initialState: AuthState = {
@@ -55,7 +50,7 @@ const initialState: AuthState = {
   profileLoaded: false,
   busy: false,
   error: null,
-  guestUidToMerge: null,
+  walletPaise: 0,
 };
 
 function toSessionUser(u: User): SessionUser {
@@ -111,11 +106,12 @@ export const AuthStore = signalStore(
       );
     }
 
-    /** Log into an existing account, remembering the guest uid for the cart merge. */
+    /**
+     * Log into an existing account. The guest's cart lives in this browser
+     * (CartStore), so it survives the uid change and is merged there.
+     */
     async function signInOverGuest(signIn: () => Promise<User>): Promise<void> {
-      const guest = auth.currentUser?.isAnonymous ? auth.currentUser.uid : null;
       const user = await signIn();
-      if (guest && guest !== user.uid) patchState(store, { guestUidToMerge: guest });
       await saveProfileBasics(user);
     }
 
@@ -195,13 +191,6 @@ export const AuthStore = signalStore(
       logout(): Promise<boolean> {
         return run(() => signOut(auth));
       },
-
-      /** The guest uid whose cart should be merged, once. */
-      takeGuestMerge(): string | null {
-        const uid = store.guestUidToMerge();
-        patchState(store, { guestUidToMerge: null });
-        return uid;
-      },
     };
   }),
   withHooks((store) => {
@@ -210,12 +199,17 @@ export const AuthStore = signalStore(
     const browser = isPlatformBrowser(inject(PLATFORM_ID));
     let stopAuth: Unsubscribe | null = null;
     let stopProfile: Unsubscribe | null = null;
+    /** "uid:guest|account" whose profile is being watched. */
+    let watching: string | null = null;
 
     function watchProfile(u: User | null): void {
+      const who = u ? `${u.uid}:${u.isAnonymous ? 'guest' : 'account'}` : null;
+      if (who === watching) return;
+      watching = who;
       stopProfile?.();
       stopProfile = null;
       if (!u || u.isAnonymous) {
-        patchState(store, { phone: null, profileLoaded: false });
+        patchState(store, { phone: null, profileLoaded: false, walletPaise: 0 });
         return;
       }
       patchState(store, { profileLoaded: false });
@@ -224,7 +218,12 @@ export const AuthStore = signalStore(
         doc(db, 'users', u.uid),
         (snap) => {
           const phone = snap.get('phone');
-          patchState(store, { phone: typeof phone === 'string' && phone ? phone : null, profileLoaded: true });
+          const wallet = snap.get('walletPaise');
+          patchState(store, {
+            phone: typeof phone === 'string' && phone ? phone : null,
+            walletPaise: typeof wallet === 'number' && wallet > 0 ? Math.round(wallet) : 0,
+            profileLoaded: true,
+          });
         },
         () => patchState(store, { profileLoaded: true }),
       );
@@ -234,7 +233,10 @@ export const AuthStore = signalStore(
       onInit(): void {
         // The server render has no visitor; sessions start in the browser.
         if (!browser) return;
-        stopAuth = onAuthStateChanged(auth, (u) => {
+        // onIdTokenChanged, not onAuthStateChanged: linking a guest to an
+        // account keeps the uid and fires only token changes. Hourly token
+        // refreshes come here too; watchProfile ignores those.
+        stopAuth = onIdTokenChanged(auth, (u) => {
           patchState(store, { user: u ? toSessionUser(u) : null, ready: true });
           watchProfile(u);
           if (!u) {

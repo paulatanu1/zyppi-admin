@@ -1,16 +1,18 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { cardPrice, formatPaise, percentOff, Product } from '../core/catalog/catalog.models';
+import { AddToCart } from './add-to-cart';
 
-/** Variant A product card: photo, % off, name, pack size, area price and MRP. Add-to-cart arrives in Batch 5. */
+/** Variant A product card: photo, % off, name, pack size, area price and MRP, and Add / − n +. */
 @Component({
   selector: 'z-product-card',
-  imports: [RouterLink],
+  imports: [RouterLink, AddToCart],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block' },
   template: `
     @let p = product();
-    <a [routerLink]="['/p', p.id]" class="group flex h-full flex-col gap-2 rounded-tile border border-line bg-surface p-3 no-underline transition hover:shadow-card">
+    <div class="flex h-full flex-col gap-2 rounded-tile border border-line bg-surface p-3 transition hover:shadow-card">
+    <a [routerLink]="['/p', p.id]" class="group flex flex-1 flex-col gap-2 no-underline">
       <div class="relative aspect-square overflow-hidden rounded-xl bg-surface2">
         @if (p.image) {
           <img [src]="p.image" [alt]="p.name" loading="lazy" decoding="async" class="size-full object-contain transition group-hover:scale-[1.03]" />
@@ -35,6 +37,10 @@ import { cardPrice, formatPaise, percentOff, Product } from '../core/catalog/cat
         </p>
       }
     </a>
+    @if (variant(); as v) {
+      <z-add-to-cart [product]="p" [variantId]="v.id" [soldOut]="!price()?.inStock" />
+    }
+    </div>
   `,
 })
 export class ProductCard {

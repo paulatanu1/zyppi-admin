@@ -4,6 +4,7 @@ import { AuthStore } from '../core/auth/auth.store';
 import { Category } from '../core/catalog/catalog.models';
 import { CatalogService } from '../core/catalog/catalog.service';
 import { LocationStore } from '../core/location/location.store';
+import { CartStore } from '../core/cart/cart.store';
 import { ZyppiLogo } from '../shared/zyppi-logo';
 
 /** Variant A header: logo, location, search, account and cart, plus category pills. */
@@ -37,7 +38,13 @@ import { ZyppiLogo } from '../shared/zyppi-logo';
       } @else {
         <a routerLink="/login" class="flex min-h-12 items-center rounded-full bg-surface2 px-4 text-[15px] font-bold no-underline">Login</a>
       }
-      <a routerLink="/cart" class="flex min-h-12 items-center rounded-full bg-brand px-5 text-[15px] font-extrabold text-on-brand no-underline shadow-brand">Cart</a>
+      <a routerLink="/cart" class="flex min-h-12 items-center gap-2 rounded-full bg-brand px-5 text-[15px] font-extrabold text-on-brand no-underline shadow-brand"
+         [attr.aria-label]="cart.count() ? 'Cart, ' + cart.count() + ' items' : 'Cart'">
+        Cart
+        @if (cart.count() > 0) {
+          <span class="grid min-w-6 place-items-center rounded-full bg-on-brand px-1.5 text-xs font-extrabold leading-6 text-brand-text">{{ cart.count() }}</span>
+        }
+      </a>
     </div>
     <nav aria-label="Categories" class="border-t border-line">
       <div class="z-wrap flex gap-1 overflow-x-auto py-2">
@@ -51,6 +58,7 @@ import { ZyppiLogo } from '../shared/zyppi-logo';
 })
 export class SiteHeader {
   protected readonly auth = inject(AuthStore);
+  protected readonly cart = inject(CartStore);
   private readonly router = inject(Router);
 
   protected readonly loc = inject(LocationStore);

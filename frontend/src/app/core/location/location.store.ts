@@ -4,11 +4,11 @@ import { Firestore } from '@angular/fire/firestore';
 import { Functions } from '@angular/fire/functions';
 import { patchState, signalStore, withComputed, withHooks, withMethods, withState } from '@ngrx/signals';
 import { collection, getDocs, limit, query, where } from 'firebase/firestore';
-import { httpsCallable } from 'firebase/functions';
 import { AuthStore } from '../auth/auth.store';
 import { CatalogService } from '../catalog/catalog.service';
 import { ServiceArea } from '../catalog/catalog.models';
 import { isPinCode, nearestServiceableArea } from './geo';
+import { geocodePin, pinErrorMessage } from './places';
 
 export type PlaceSource = 'address' | 'gps' | 'pin';
 
@@ -106,26 +106,10 @@ export const LocationStore = signalStore(
         patchState(store, { status: 'resolving', error: null });
         try {
           await catalog.session();
-          const places = httpsCallable<unknown, PlacesResponse>(fns, 'placesProxy');
-          const auto = (await places({ action: 'autocomplete', input: `${pin}, India` })).data;
-          if (auto.status === 'ERROR') throw new Error('places-down');
-          const first = auto.predictions?.[0];
-          if (auto.status !== 'OK' || !first?.placeId) throw new Error('no-match');
-          const details = (await places({ action: 'details', placeId: first.placeId })).data;
-          const loc = details.result?.geometry?.location;
-          if (details.status !== 'OK' || typeof loc?.lat !== 'number' || typeof loc?.lng !== 'number') throw new Error('no-match');
-          const town = details.result?.addressComponents?.find((c) => c.types?.includes('locality'))?.longName;
-          await choose({ source: 'pin', lat: loc.lat, lng: loc.lng, label: town ? `${town} ${pin}` : pin });
+          const place = await geocodePin(fns, pin);
+          await choose({ source: 'pin', lat: place.lat, lng: place.lng, label: place.town ? `${place.town} ${pin}` : pin });
         } catch (e) {
-          console.warn('PIN lookup failed', e);
-          // placesProxy answers status ERROR when Places is off or failing (the app then uses the phone's geocoder).
-          const down = e instanceof Error && e.message === 'places-down';
-          patchState(store, {
-            status: store.place() ? store.status() : 'unset',
-            error: down
-              ? 'PIN search is not available right now. Tap “Use my location” instead.'
-              : `We couldn't find PIN code ${pin}. Check it, or use your location.`,
-          });
+          patchState(store, { status: store.place() ? store.status() : 'unset', error: pinErrorMessage(e, pin) });
         }
       },
 
@@ -172,11 +156,3 @@ export const LocationStore = signalStore(
   }),
 );
 
-interface PlacesResponse {
-  status: 'OK' | 'ZERO_RESULTS' | 'ERROR';
-  predictions?: { placeId?: string; description?: string }[];
-  result?: {
-    geometry?: { location?: { lat?: number; lng?: number } };
-    addressComponents?: { longName?: string; types?: string[] }[];
-  };
-}
