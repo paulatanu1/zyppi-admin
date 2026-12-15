@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Zyppi</title>
+  <base href="/">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#FBFBFD" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0D0E11" media="(prefers-color-scheme: dark)">
+  <link rel="icon" type="image/png" href="/zyppi-mark.png">
+  <link rel="apple-touch-icon" href="/zyppi-share.png">
+  <script>
+    // Theme and language before first paint, so nothing flashes (as on the Astro site).
+    try {
+      var t = localStorage.getItem('zyppi-theme');
+      if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t);
+      if (localStorage.getItem('zyppi-lang') === 'bn') document.documentElement.lang = 'bn';
+    } catch (e) {}
+  </script>
+</head>
+<body>
+  <app-root></app-root>
+</body>
+</html>

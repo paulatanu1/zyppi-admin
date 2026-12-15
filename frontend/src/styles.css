@@ -1,0 +1,123 @@
+/*
+ * Store styles: Tailwind CSS v4 + Variant A tokens.
+ *
+ * - Tailwind's preflight reset is NOT loaded. The ported zyppi.in pages
+ *   (src/app/legacy) bring their own unlayered stylesheet. Everything here
+ *   sits in cascade layers, so those pages always win and look as before.
+ * - Tailwind does not scan src/app/legacy (their class names are their own).
+ */
+@layer theme, base, components, utilities;
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/utilities.css' layer(utilities);
+@source not "./app/legacy";
+
+/* Fonts: self-hosted variable WOFF2 (same families as the app). */
+@import '@fontsource-variable/sora/wght.css';
+@import '@fontsource-variable/manrope/wght.css';
+
+/* Variant A · Market tokens: values from customer-app lib/core/theme. Light by
+   default; dark follows the OS unless data-theme is set on <html>. */
+:root {
+  color-scheme: light dark;
+  --z-bg: light-dark(#f6f5f2, #0d0e11);
+  --z-surface: light-dark(#ffffff, #1a1b21);
+  --z-surface2: light-dark(#f0eee9, #23252c);
+  --z-line: light-dark(#e4e1da, #2e3038);
+  --z-ink: light-dark(#141519, #f2f2f4);
+  --z-ink2: light-dark(#55585f, #b0b2ba);
+  --z-ink3: light-dark(#6b6e75, #90939b);
+  --z-brand: light-dark(#673ab7, #7e57c2);
+  --z-brand-press: light-dark(#5b33a8, #6a46ae);
+  --z-brand-text: light-dark(#5e35b1, #c2aee6);
+  --z-brand-soft: light-dark(#ede7f6, #2a1f3d);
+  --z-on-brand: #ffffff;
+  --z-ok: light-dark(#138a4a, #3fd27f);
+  --z-ok-soft: light-dark(#e2f4e9, #0f2e1d);
+  --z-warn: light-dark(#8a5200, #f6b73c);
+  --z-warn-soft: light-dark(#fff1cf, #33270a);
+  --z-danger: light-dark(#c2263a, #ff6b7d);
+  --z-danger-soft: light-dark(#fde8ea, #3a1218);
+  --z-deal: #ffc83d;
+  --z-deal-ink: #3b2a00;
+}
+:root[data-theme='light'] { color-scheme: light; }
+:root[data-theme='dark'] { color-scheme: dark; }
+
+/* Tailwind names for the tokens: bg-surface, text-ink2, border-line, bg-brand… */
+@theme inline {
+  --color-bg: var(--z-bg);
+  --color-surface: var(--z-surface);
+  --color-surface2: var(--z-surface2);
+  --color-line: var(--z-line);
+  --color-ink: var(--z-ink);
+  --color-ink2: var(--z-ink2);
+  --color-ink3: var(--z-ink3);
+  --color-brand: var(--z-brand);
+  --color-brand-press: var(--z-brand-press);
+  --color-brand-text: var(--z-brand-text);
+  --color-brand-soft: var(--z-brand-soft);
+  --color-on-brand: var(--z-on-brand);
+  --color-ok: var(--z-ok);
+  --color-ok-soft: var(--z-ok-soft);
+  --color-warn: var(--z-warn);
+  --color-warn-soft: var(--z-warn-soft);
+  --color-danger: var(--z-danger);
+  --color-danger-soft: var(--z-danger-soft);
+  --color-deal: var(--z-deal);
+  --color-deal-ink: var(--z-deal-ink);
+
+  --font-display: 'Sora Variable', 'Manrope Variable', 'Noto Sans Bengali', system-ui, sans-serif;
+  --font-body: 'Manrope Variable', 'Noto Sans Bengali', system-ui, sans-serif;
+
+  --radius-badge: 7px;
+  --radius-control: 14px;
+  --radius-tile: 18px;
+  --radius-card: 22px;
+  --radius-sheet: 26px;
+
+  --shadow-card: 0 6px 18px rgb(20 21 25 / 0.08);
+  --shadow-brand: 0 8px 20px rgb(103 58 183 / 0.35);
+  --ease-z: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+@layer base {
+  *, *::before, *::after { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--z-bg);
+    color: var(--z-ink);
+    font: 500 16px/1.5 var(--font-body);
+    font-variant-numeric: tabular-nums;
+  }
+  h1, h2, h3 { font-family: var(--font-display); letter-spacing: -0.02em; line-height: 1.12; margin: 0; }
+  p { margin: 0; }
+  a { color: inherit; }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  img { max-width: 100%; display: block; }
+  :focus-visible { outline: 3px solid var(--z-brand); outline-offset: 2px; border-radius: 6px; }
+}
+
+@layer components {
+  .z-wrap { @apply mx-auto w-full max-w-[1240px] px-5; }
+  .z-btn {
+    @apply inline-flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-control border-0 px-5
+      font-body text-[15px] font-bold leading-none no-underline transition active:scale-[.97]
+      disabled:cursor-not-allowed disabled:opacity-55;
+  }
+  .z-btn--primary { @apply bg-brand text-on-brand hover:bg-brand-press; }
+  .z-btn--line { @apply border-[1.5px] border-solid border-line bg-surface text-ink; }
+  .z-btn--block { @apply w-full; }
+  .z-field { @apply flex flex-col gap-1.5 text-[13px] font-bold leading-tight text-ink2; }
+  .z-input {
+    @apply min-h-[52px] rounded-control border-[1.5px] border-solid border-line bg-surface px-3.5
+      text-base font-semibold text-ink outline-none focus:border-brand;
+  }
+  .z-error { @apply rounded-control bg-danger-soft px-3 py-2.5 text-sm font-bold text-danger; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  @layer base {
+    *, *::before, *::after { transition: none !important; animation: none !important; }
+  }
+}
