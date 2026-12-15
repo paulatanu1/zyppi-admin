@@ -20,8 +20,6 @@ export class LegacySiteLayout {
   private readonly page = inject(ActivatedRoute).snapshot.firstChild?.data ?? {};
   /** Which header link is marked as the current section. */
   protected readonly nav = () => (this.page['nav'] as string | undefined) ?? '';
-  /** The home page's fixed 3D stage. */
-  protected readonly stage = this.page['stage'] === true;
 
   constructor() {
     const head = inject(LegacyHead);

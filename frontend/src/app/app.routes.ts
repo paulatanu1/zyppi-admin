@@ -4,27 +4,34 @@ import { StoreLayout } from './layout/store-layout';
 import { easespendRoutes, legacySiteRoutes } from './legacy/legacy.routes';
 import { PlaceholderPage } from './features/placeholder.page';
 
-const B4 = 'Batch 4 (location and catalog)';
 const B5 = 'Batch 5 (cart, checkout, orders, wallet)';
 const later = (title: string, batch: string) => ({ component: PlaceholderPage, data: { title, batch } });
 
 /**
- * - zyppi.in pages people already link to (home, legal, partners, EaseSpend)
- *   keep their URLs and content: src/app/legacy. Batch 4 replaces the home
- *   page with the store home.
+ * - zyppi.in pages people already link to (legal, partners, EaseSpend) keep
+ *   their URLs and content: src/app/legacy. `/` is the store home.
  * - Store pages: browsing is open to everyone; only checkout, orders and
  *   account need a login (requireAccountGuard).
  */
 export const routes: Routes = [
+  // Store home first: the legacy layout below also has path '' and would match '/' with no page.
+  {
+    path: '',
+    pathMatch: 'full',
+    component: StoreLayout,
+    children: [
+      { path: '', title: 'Zyppi · Groceries from stores near you', loadComponent: () => import('./features/catalog/home.page').then((m) => m.HomePage) },
+    ],
+  },
   ...legacySiteRoutes,
   ...easespendRoutes,
   {
     path: '',
     component: StoreLayout,
     children: [
-      { path: 'c/:slug', ...later('Category', B4) },
-      { path: 'p/:id', ...later('Product', B4) },
-      { path: 'search', title: 'Search · Zyppi', ...later('Search', B4) },
+      { path: 'c/:slug', title: 'Shop · Zyppi', loadComponent: () => import('./features/catalog/category.page').then((m) => m.CategoryPage) },
+      { path: 'p/:id', title: 'Product · Zyppi', loadComponent: () => import('./features/catalog/product.page').then((m) => m.ProductPage) },
+      { path: 'search', title: 'Search · Zyppi', loadComponent: () => import('./features/catalog/search.page').then((m) => m.SearchPage) },
       { path: 'cart', title: 'Cart · Zyppi', ...later('Cart', B5) },
       { path: 'login', title: 'Log in · Zyppi', loadComponent: () => import('./features/auth/login.page').then((m) => m.LoginPage) },
       { path: 'register', title: 'Create account · Zyppi', loadComponent: () => import('./features/auth/register.page').then((m) => m.RegisterPage) },

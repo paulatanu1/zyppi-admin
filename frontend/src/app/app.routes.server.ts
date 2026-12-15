@@ -9,6 +9,8 @@ import { LEGACY_PATHS } from './legacy/legacy.routes';
  */
 export const serverRoutes: ServerRoute[] = [
   ...LEGACY_PATHS.map((path) => ({ path, renderMode: RenderMode.Prerender as const })),
+  // Store home: prerendered shell (title, header, skeleton); data loads in the browser.
+  { path: '', renderMode: RenderMode.Prerender },
   { path: '404', renderMode: RenderMode.Prerender },
   { path: '**', renderMode: RenderMode.Client },
 ];

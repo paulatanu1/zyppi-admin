@@ -1,68 +1,6 @@
 /* Generated from the live Astro build: titles, descriptions, canonical and share tags. */
 export interface LegacyMeta { title: string; canonical: string | null; icon: string | null; jsonLd: string | null; tags: Record<string, string>[]; }
 export const LEGACY_META: Record<string, LegacyMeta> = {
-  "home": {
-    "title": "Zyppi Chelyama — ice cream, chocolate and groceries at your door",
-    "canonical": "https://zyppi.in/",
-    "tags": [
-      {
-        "name": "description",
-        "content": "Order ice cream, chocolate, fresh vegetables and everyday essentials from the Zyppi store in Chelyama, delivered to your door by a Zyppi delivery partner."
-      },
-      {
-        "name": "theme-color",
-        "content": "#FBFBFD",
-        "media": "(prefers-color-scheme: light)"
-      },
-      {
-        "name": "theme-color",
-        "content": "#0D0E11",
-        "media": "(prefers-color-scheme: dark)"
-      },
-      {
-        "property": "og:type",
-        "content": "website"
-      },
-      {
-        "property": "og:site_name",
-        "content": "Zyppi"
-      },
-      {
-        "property": "og:url",
-        "content": "https://zyppi.in/"
-      },
-      {
-        "property": "og:title",
-        "content": "Zyppi Chelyama — ice cream, chocolate and groceries at your door"
-      },
-      {
-        "property": "og:description",
-        "content": "Order ice cream, chocolate, fresh vegetables and everyday essentials from the Zyppi store in Chelyama, delivered to your door by a Zyppi delivery partner."
-      },
-      {
-        "property": "og:image",
-        "content": "https://zyppi.in/zyppi-share.png"
-      },
-      {
-        "property": "og:locale",
-        "content": "en_IN"
-      },
-      {
-        "name": "twitter:card",
-        "content": "summary"
-      },
-      {
-        "name": "twitter:title",
-        "content": "Zyppi Chelyama — ice cream, chocolate and groceries at your door"
-      },
-      {
-        "name": "twitter:description",
-        "content": "Order ice cream, chocolate, fresh vegetables and everyday essentials from the Zyppi store in Chelyama, delivered to your door by a Zyppi delivery partner."
-      }
-    ],
-    "jsonLd": null,
-    "icon": "/zyppi-mark.png"
-  },
   "privacy-policy": {
     "title": "Privacy policy — Zyppi",
     "canonical": "https://zyppi.in/privacy-policy",

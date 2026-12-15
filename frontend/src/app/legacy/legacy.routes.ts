@@ -3,14 +3,14 @@ import { LegacySiteLayout } from './site/site-layout';
 
 /**
  * zyppi.in pages ported from the Astro site, at the same URLs.
- * Data: nav = header link marked as current, stage = home 3D stage.
+ * Data: nav = header link marked as current. (`/` is the store home now;
+ * the Astro landing page retired in Batch 4.)
  */
 export const legacySiteRoutes: Routes = [
   {
     path: '',
     component: LegacySiteLayout,
     children: [
-      { path: '', data: { nav: '/', stage: true }, loadComponent: () => import('./site/pages/home.page').then((m) => m.HomePage) },
       { path: 'sell', data: { nav: '/sell' }, loadComponent: () => import('./site/pages/sell.page').then((m) => m.SellPage) },
       { path: 'deliver', data: { nav: '/deliver' }, loadComponent: () => import('./site/pages/deliver.page').then((m) => m.DeliverPage) },
       { path: 'contact', data: { nav: '/contact' }, loadComponent: () => import('./site/pages/contact.page').then((m) => m.ContactPage) },
@@ -30,6 +30,6 @@ export const easespendRoutes: Routes = [
 
 /** Every legacy path, for the server-route table and tests. */
 export const LEGACY_PATHS = [
-  '', 'sell', 'deliver', 'contact', 'privacy-policy', 'term-condition', 'delete-account',
+  'sell', 'deliver', 'contact', 'privacy-policy', 'term-condition', 'delete-account',
   'partners/seller-app', 'partners/delivery-app', 'easespend', 'easespend/privacy-policy',
 ];

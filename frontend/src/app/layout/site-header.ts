@@ -1,6 +1,9 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { afterNextRender, ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { AuthStore } from '../core/auth/auth.store';
+import { Category } from '../core/catalog/catalog.models';
+import { CatalogService } from '../core/catalog/catalog.service';
+import { LocationStore } from '../core/location/location.store';
 import { ZyppiLogo } from '../shared/zyppi-logo';
 
 /** Variant A header: logo, location, search, account and cart, plus category pills. */
@@ -11,12 +14,15 @@ import { ZyppiLogo } from '../shared/zyppi-logo';
   host: { class: 'sticky top-0 z-20 block border-b border-line bg-surface' },
   template: `
     <div class="z-wrap flex flex-wrap items-center gap-4 py-3">
-      <a href="/" class="flex no-underline" aria-label="Zyppi home"><z-logo /></a>
+      <a routerLink="/" class="flex no-underline" aria-label="Zyppi home"><z-logo /></a>
 
-      <!-- Location picker arrives in Batch 4 (LocationStore). -->
-      <button type="button" class="flex cursor-pointer flex-col items-start gap-1 border-0 bg-transparent px-1.5 py-1 text-left">
-        <span class="rounded-full bg-deal px-3 py-1.5 text-[13px] font-extrabold leading-none text-deal-ink">Choose location</span>
-        <span class="text-sm font-bold leading-tight text-ink3">Set your delivery area</span>
+      <button type="button" (click)="loc.openPicker()" aria-haspopup="dialog"
+              class="flex max-w-[220px] cursor-pointer flex-col items-start gap-1 border-0 bg-transparent px-1.5 py-1 text-left">
+        <span class="rounded-full px-3 py-1.5 text-[13px] font-extrabold leading-none"
+              [class]="loc.serviceable() ? 'bg-deal text-deal-ink' : 'bg-surface2 text-ink2'">{{ badge() }}</span>
+        <span class="flex max-w-full items-center gap-1 truncate text-sm font-bold leading-tight text-ink">
+          <span class="truncate">{{ loc.place()?.label ?? 'Choose location' }}</span> <span aria-hidden="true">▾</span>
+        </span>
       </button>
 
       <form role="search" (submit)="search($event, q.value)"
@@ -35,8 +41,8 @@ import { ZyppiLogo } from '../shared/zyppi-logo';
     </div>
     <nav aria-label="Categories" class="border-t border-line">
       <div class="z-wrap flex gap-1 overflow-x-auto py-2">
-        @for (c of categories; track c.slug) {
-          <a [routerLink]="['/c', c.slug]" routerLinkActive="bg-brand-soft !text-brand-text"
+        @for (c of categories(); track c.id) {
+          <a [routerLink]="['/c', c.id]" routerLinkActive="bg-brand-soft !text-brand-text"
              class="whitespace-nowrap rounded-full px-3.5 py-2.5 text-sm font-bold leading-none text-ink2 no-underline">{{ c.name }}</a>
         }
       </div>
@@ -47,15 +53,25 @@ export class SiteHeader {
   protected readonly auth = inject(AuthStore);
   private readonly router = inject(Router);
 
-  /** Placeholder list until Batch 4 reads `categories` from Firestore. */
-  protected readonly categories = [
-    { slug: 'fruits-vegetables', name: 'Fruits & vegetables' },
-    { slug: 'dairy-bread-eggs', name: 'Dairy, bread & eggs' },
-    { slug: 'atta-rice-dal', name: 'Atta, rice & dal' },
-    { slug: 'oil-ghee-masala', name: 'Oil, ghee & masala' },
-    { slug: 'meat-fish', name: 'Meat & fish' },
-    { slug: 'cold-drinks', name: 'Cold drinks' },
-  ];
+  protected readonly loc = inject(LocationStore);
+  private readonly catalog = inject(CatalogService);
+  /** Top-level categories (read once per session). */
+  protected readonly categories = signal<Category[]>([]);
+
+  protected readonly badge = computed(() => {
+    switch (this.loc.status()) {
+      case 'serviceable': return `Delivering · ${this.loc.area()?.name}`;
+      case 'unserviceable': return 'Not delivering here yet';
+      case 'resolving': return 'Checking…';
+      default: return 'Set delivery area';
+    }
+  });
+
+  constructor() {
+    afterNextRender(() => {
+      this.catalog.categories().then((all) => this.categories.set(all.filter((c) => !c.parentId))).catch(() => undefined);
+    });
+  }
 
   protected search(event: Event, q: string): void {
     event.preventDefault();
