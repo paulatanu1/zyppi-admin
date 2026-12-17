@@ -1,8 +1,12 @@
 {
   "hosting": {
     "target": "website",
-    "public": "dist",
-    "ignore": ["firebase.json", "**/.*", "**/node_modules/**"],
+    "public": "dist/browser",
+    "ignore": [
+      "firebase.json",
+      "**/.*",
+      "**/node_modules/**"
+    ],
     "redirects": [
       {
         "regex": "^/download/seller/?$",
@@ -13,30 +17,130 @@
         "regex": "^/download/rider/?$",
         "destination": "https://firebasestorage.googleapis.com/v0/b/zippy-app-2024.firebasestorage.app/o/releases%2Frider%2Flatest.apk?alt=media",
         "type": 302
+      },
+      {
+        "regex": "^/download/delivery/?$",
+        "destination": "https://firebasestorage.googleapis.com/v0/b/zippy-app-2024.firebasestorage.app/o/releases%2Frider%2Flatest.apk?alt=media",
+        "type": 302
+      },
+      {
+        "regex": "^/retail-sales-management(/.*)?$",
+        "destination": "/",
+        "type": 301
+      },
+      {
+        "regex": "^/admin(/.*)?$",
+        "destination": "/",
+        "type": 301
       }
     ],
     "headers": [
       {
         "source": "**",
         "headers": [
-          { "key": "X-Frame-Options", "value": "DENY" },
-          { "key": "X-Content-Type-Options", "value": "nosniff" },
-          { "key": "X-XSS-Protection", "value": "1; mode=block" },
-          { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
-          { "key": "Permissions-Policy", "value": "camera=(), microphone=(), geolocation=(self)" }
+          {
+            "key": "X-Frame-Options",
+            "value": "DENY"
+          },
+          {
+            "key": "X-Content-Type-Options",
+            "value": "nosniff"
+          },
+          {
+            "key": "X-XSS-Protection",
+            "value": "1; mode=block"
+          },
+          {
+            "key": "Referrer-Policy",
+            "value": "strict-origin-when-cross-origin"
+          },
+          {
+            "key": "Permissions-Policy",
+            "value": "camera=(), microphone=(), geolocation=(self)"
+          }
+        ]
+      },
+      {
+        "regex": "^/(chunk|main|polyfills|styles)-[A-Za-z0-9_-]{8}\\.(js|css)$",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "public, max-age=31536000, immutable"
+          }
         ]
       },
       {
         "source": "/assets/**",
-        "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }]
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "public, max-age=31536000, immutable"
+          }
+        ]
       },
       {
         "source": "/_astro/**",
-        "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }]
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "public, max-age=31536000, immutable"
+          }
+        ]
       },
       {
         "source": "/download/**",
-        "headers": [{ "key": "Cache-Control", "value": "no-store" }]
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "no-store"
+          }
+        ]
+      }
+    ],
+    "rewrites": [
+      {
+        "source": "/c/**",
+        "destination": "/index.csr.html"
+      },
+      {
+        "source": "/p/**",
+        "destination": "/index.csr.html"
+      },
+      {
+        "source": "/search",
+        "destination": "/index.csr.html"
+      },
+      {
+        "source": "/cart",
+        "destination": "/index.csr.html"
+      },
+      {
+        "source": "/login",
+        "destination": "/index.csr.html"
+      },
+      {
+        "source": "/register",
+        "destination": "/index.csr.html"
+      },
+      {
+        "source": "/add-phone",
+        "destination": "/index.csr.html"
+      },
+      {
+        "source": "/checkout",
+        "destination": "/index.csr.html"
+      },
+      {
+        "source": "/orders",
+        "destination": "/index.csr.html"
+      },
+      {
+        "source": "/orders/**",
+        "destination": "/index.csr.html"
+      },
+      {
+        "source": "/account",
+        "destination": "/index.csr.html"
       }
     ]
   }
