@@ -1,12 +1,19 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, PLATFORM_ID, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, makeStateKey, PLATFORM_ID, signal, TransferState, untracked } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
-import { Meta, Title } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
 import { cardPrice, Category, formatPaise, percentOff, Product } from '../../core/catalog/catalog.models';
+import { AnalyticsService } from '../../core/analytics/analytics.service';
 import { CatalogService } from '../../core/catalog/catalog.service';
 import { LocationStore } from '../../core/location/location.store';
 import { CartStore } from '../../core/cart/cart.store';
 import { loadState } from './load-state';
+import { productDescription, productJsonLd, SEO_SNAPSHOT, SITE } from '../../core/seo/seo.models';
+import { SeoService } from '../../core/seo/seo.service';
+
+interface ProductState {
+  product: Product;
+  category: Category | null;
+}
 import { AddToCart } from '../../shared/add-to-cart';
 
 /** /p/:id: photo, pack sizes, the area's price and stock, description. */
@@ -109,8 +116,8 @@ export class ProductPage {
   readonly id = input.required<string>();
 
   private readonly catalog = inject(CatalogService);
-  private readonly title = inject(Title);
-  private readonly meta = inject(Meta);
+  private readonly analytics = inject(AnalyticsService);
+  private readonly seo = inject(SeoService);
   protected readonly loc = inject(LocationStore);
   protected readonly cart = inject(CartStore);
 
@@ -138,17 +145,80 @@ export class ProductPage {
     this.product.set(p);
     this.variantId.set(null);
     if (!p) return;
-    this.title.setTitle(`${p.name} · Zyppi`);
-    if (p.description) this.meta.updateTag({ name: 'description', content: p.description.slice(0, 160) });
+    this.applySeo(p);
+    const v = p.variants[0];
+    if (v) {
+      const pr = cardPrice(p, v, this.loc.areaId());
+      this.analytics.track({ type: 'view_item', item: { id: p.id, name: p.name, variant: v.label, pricePaise: pr.pricePaise, quantity: 1 }, inStock: pr.inStock });
+    }
     const cats = await this.catalog.categories().catch(() => []);
     this.category.set(cats.find((c) => c.id === (p.subcategoryId ?? p.categoryId)) ?? cats.find((c) => c.id === p.categoryId) ?? null);
   });
 
   constructor() {
     const browser = isPlatformBrowser(inject(PLATFORM_ID));
+    const snapshot = inject(SEO_SNAPSHOT);
+    const transfer = inject(TransferState);
     effect(() => {
-      this.id();
-      if (browser) untracked(() => void this.load.reload());
+      const id = this.id();
+      untracked(() => {
+        const key = makeStateKey<ProductState>(`p:${id}`);
+        if (!browser) {
+          // Prerender: the build-time snapshot, handed to the browser below.
+          const product = snapshot?.products.get(id);
+          if (product) {
+            const cat = (id: string | null) => (id ? (snapshot!.categories.find((c) => c.id === id) ?? null) : null);
+            const state: ProductState = { product, category: cat(product.subcategoryId) ?? cat(product.categoryId) };
+            this.show(state);
+            transfer.set(key, state);
+          }
+          return;
+        }
+        const seeded = transfer.get(key, null);
+        if (seeded) {
+          // Same first render as the prerendered HTML (hydration), then live data.
+          transfer.remove(key);
+          this.show(seeded);
+          void this.refresh(id);
+          return;
+        }
+        void this.load.reload();
+      });
+    });
+  }
+
+  private show(state: ProductState): void {
+    this.product.set(state.product);
+    this.category.set(state.category);
+    this.variantId.set(null);
+    this.load.markReady();
+    this.applySeo(state.product);
+  }
+
+  /** Live product (area prices, stock) after a prerendered first paint. */
+  private async refresh(id: string): Promise<void> {
+    try {
+      const p = await this.catalog.product(id);
+      this.product.set(p);
+      if (p) {
+        const v = p.variants[0];
+        const pr = cardPrice(p, v, this.loc.areaId());
+        this.analytics.track({ type: 'view_item', item: { id: p.id, name: p.name, variant: v.label, pricePaise: pr.pricePaise, quantity: 1 }, inStock: pr.inStock });
+      }
+    } catch {
+      /* the prerendered product stays */
+    }
+  }
+
+  private applySeo(p: Product): void {
+    const path = `/p/${p.id}/`; // Hosting serves folder pages at the slash form
+    this.seo.set({
+      title: `${p.name} · Zyppi`,
+      description: productDescription(p),
+      path,
+      image: p.image,
+      type: 'product',
+      jsonLd: productJsonLd(p, `${SITE}${path}`),
     });
   }
 }

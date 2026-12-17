@@ -55,8 +55,8 @@
                     </div>
                   </ng-template>
                   @switch (link.kind) {
-                    @case ('router') { <a [routerLink]="link.to" class="no-underline"><ng-container [ngTemplateOutlet]="banner" /></a> }
-                    @case ('href') { <a [href]="link.to" rel="noopener" target="_blank" class="no-underline"><ng-container [ngTemplateOutlet]="banner" /></a> }
+                    @case ('router') { <a [routerLink]="link.to" (click)="bannerClicked(s, i)" class="no-underline"><ng-container [ngTemplateOutlet]="banner" /></a> }
+                    @case ('href') { <a [href]="link.to" (click)="bannerClicked(s, i)" rel="noopener" target="_blank" class="no-underline"><ng-container [ngTemplateOutlet]="banner" /></a> }
                     @default { <ng-container [ngTemplateOutlet]="banner" /> }
                   }
                 }

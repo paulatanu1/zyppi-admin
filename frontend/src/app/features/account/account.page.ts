@@ -3,6 +3,7 @@ import { DatePipe } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { QueryDocumentSnapshot } from 'firebase/firestore';
 import { AuthStore } from '../../core/auth/auth.store';
+import { AnalyticsService } from '../../core/analytics/analytics.service';
 import { formatPaise } from '../../core/catalog/catalog.models';
 import { Address, addressLine, WalletEntry } from '../../core/orders/order.models';
 import { OrderService } from '../../core/orders/order.service';
@@ -89,6 +90,7 @@ export class AccountPage {
   protected readonly auth = inject(AuthStore);
   private readonly service = inject(OrderService);
   private readonly router = inject(Router);
+  private readonly analytics = inject(AnalyticsService);
 
   protected readonly money = formatPaise;
   protected readonly line = addressLine;
@@ -109,6 +111,7 @@ export class AccountPage {
     afterNextRender(() => {
       void this.loadWallet();
       void this.loadAddresses();
+      this.analytics.track({ type: 'wallet_viewed', balancePaise: this.auth.walletPaise() });
     });
   }
 

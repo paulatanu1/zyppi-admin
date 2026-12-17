@@ -1,7 +1,6 @@
 import { inject, Injectable } from '@angular/core';
 import { Auth } from '@angular/fire/auth';
 import { Firestore } from '@angular/fire/firestore';
-import { Functions } from '@angular/fire/functions';
 import {
   collection,
   deleteDoc,
@@ -19,7 +18,7 @@ import {
   where,
   writeBatch,
 } from 'firebase/firestore';
-import { httpsCallable } from 'firebase/functions';
+import { callFunction } from '../firebase/callable';
 import { DeliveryConfig, deliveryConfigFrom } from '../cart/cart.models';
 import {
   Address,
@@ -59,7 +58,6 @@ export interface PlaceOrderRequest {
 export class OrderService {
   private readonly db = inject(Firestore);
   private readonly auth = inject(Auth);
-  private readonly fns = inject(Functions);
 
   private delivery$?: Promise<DeliveryConfig>;
   private slots$?: Promise<DeliverySlot[]>;
@@ -147,8 +145,7 @@ export class OrderService {
 
   /** placeOrder (COD or Wallet). The server prices users/{uid}/cart; push the cart first. */
   async placeOrder(req: PlaceOrderRequest): Promise<string> {
-    const call = httpsCallable<Record<string, unknown>, { orderId: string }>(this.fns, 'placeOrder');
-    const res = await call({
+    const res = await callFunction<Record<string, unknown>, { orderId: string }>('placeOrder', {
       addressId: req.addressId,
       deliverySlotId: req.deliverySlotId,
       paymentMethod: req.paymentMethod,
@@ -157,7 +154,7 @@ export class OrderService {
       ...(req.walletBalancePaise !== null ? { walletBalancePaise: req.walletBalancePaise } : {}),
       expectedTotalPaise: req.expectedTotalPaise,
     });
-    return res.data.orderId;
+    return res.orderId;
   }
 
   /** The newest orders (index: userId, placedAt desc). One read, no listener. */
@@ -178,7 +175,7 @@ export class OrderService {
   }
 
   async cancelOrder(orderId: string, reason: string): Promise<void> {
-    await httpsCallable(this.fns, 'cancelMyOrder')({ orderId, reason });
+    await callFunction('cancelMyOrder', { orderId, reason });
   }
 
   // ---- wallet (users/{uid}/wallet, newest first) ----

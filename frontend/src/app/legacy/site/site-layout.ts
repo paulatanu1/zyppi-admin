@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { ActivatedRoute, RouterOutlet } from '@angular/router';
 import { LegacyHead } from '../legacy-head';
+import { environment } from '../../../environments/environment';
 
 /**
  * Shell of the ported zyppi.in pages: the same header, footer, stylesheet,
@@ -25,6 +26,7 @@ export class LegacySiteLayout {
     const head = inject(LegacyHead);
     head.googleFonts('legacy-fonts', 'family=Sora:wght@500;600;700;800&family=Manrope:wght@500;600;700;800&family=Noto+Sans+Bengali:wght@500;600;700;800');
     head.stylesheet('legacy-site-css', '/legacy-site.css');
-    head.gtag('G-R9XZ90H0V3');
+    // Same GA4 property as the store (the Firebase web app's); production builds only.
+    if (!environment.useEmulators && environment.firebase.measurementId) head.gtag(environment.firebase.measurementId);
   }
 }

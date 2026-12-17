@@ -1,11 +1,9 @@
 import { ChangeDetectionStrategy, Component, effect, ElementRef, inject, viewChild } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import { LocationStore } from '../core/location/location.store';
 
 /** "Where should we deliver?": browser location (on tap) or a PIN code. A native <dialog>. */
 @Component({
   selector: 'z-location-picker',
-  imports: [FormsModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <dialog #dlg (close)="loc.closePicker()" (click)="backdrop($event)"
@@ -26,10 +24,10 @@ import { LocationStore } from '../core/location/location.store';
 
         <div class="flex items-center gap-2.5 text-[13px] font-bold text-ink3"><span class="h-px flex-1 bg-line"></span>or<span class="h-px flex-1 bg-line"></span></div>
 
-        <form (ngSubmit)="loc.usePin(pin)" class="flex gap-2">
+        <form (submit)="$event.preventDefault(); loc.usePin(pinInput.value)" class="flex gap-2">
           <label class="sr-only" for="pin">PIN code</label>
           <input id="pin" name="pin" class="z-input min-w-0 flex-1" inputmode="numeric" maxlength="6" autocomplete="postal-code"
-                 placeholder="6-digit PIN code" [(ngModel)]="pin" />
+                 placeholder="6-digit PIN code" #pinInput />
           <button type="submit" class="z-btn z-btn--primary" [disabled]="loc.status() === 'resolving'">Check</button>
         </form>
 
@@ -45,7 +43,6 @@ import { LocationStore } from '../core/location/location.store';
 })
 export class LocationPicker {
   protected readonly loc = inject(LocationStore);
-  protected pin = '';
   private readonly dlg = viewChild.required<ElementRef<HTMLDialogElement>>('dlg');
 
   constructor() {

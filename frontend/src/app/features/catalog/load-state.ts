@@ -15,5 +15,7 @@ export function loadState(run: () => Promise<void>) {
       status.set('error');
     }
   };
-  return { status: status.asReadonly(), reload: go };
+  /** Data came from the build-time snapshot (server) or TransferState (browser). */
+  const markReady = () => status.set('ready');
+  return { status: status.asReadonly(), reload: go, markReady };
 }

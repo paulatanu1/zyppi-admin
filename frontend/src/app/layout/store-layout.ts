@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { RouterOutlet } from '@angular/router';
+import { Router, RouterOutlet } from '@angular/router';
+import { AnalyticsService } from '../core/analytics/analytics.service';
 import { AuthStore } from '../core/auth/auth.store';
 import { SiteFooter } from './site-footer';
 import { SiteHeader } from './site-header';
@@ -25,4 +26,8 @@ import { LocationStore } from '../core/location/location.store';
 export class StoreLayout {
   protected readonly auth = inject(AuthStore);
   protected readonly location = inject(LocationStore);
+
+  constructor() {
+    inject(AnalyticsService).start(inject(Router));
+  }
 }

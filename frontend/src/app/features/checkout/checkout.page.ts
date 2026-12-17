@@ -1,6 +1,8 @@
 import { afterNextRender, ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { AuthStore } from '../../core/auth/auth.store';
+import { AnalyticsService } from '../../core/analytics/analytics.service';
+import { ItemInput } from '../../core/analytics/analytics.events';
 import { formatPaise, ServiceArea } from '../../core/catalog/catalog.models';
 import { CatalogService } from '../../core/catalog/catalog.service';
 import { walletToApply } from '../../core/cart/cart.models';
@@ -136,6 +138,8 @@ export class CheckoutPage {
   private readonly orders = inject(OrderService);
   private readonly catalog = inject(CatalogService);
   private readonly router = inject(Router);
+  private readonly analytics = inject(AnalyticsService);
+  private checkoutReported = false;
 
   protected readonly money = formatPaise;
   protected readonly line = addressLine;
@@ -175,6 +179,10 @@ export class CheckoutPage {
     afterNextRender(() => void this.load());
   }
 
+  private gaItems(): ItemInput[] {
+    return this.cart.items().map((i) => ({ id: i.productId, name: i.name, variant: i.unit, pricePaise: i.pricePaise, quantity: i.quantity }));
+  }
+
   protected areaOf(a: Address): ServiceArea | null {
     return nearestServiceableArea(this.areas(), a.lat, a.lng);
   }
@@ -200,6 +208,11 @@ export class CheckoutPage {
       this.loadError.set(true);
     } finally {
       this.loading.set(false);
+    }
+    // begin_checkout once, when the cart can actually be ordered.
+    if (!this.checkoutReported && !this.cart.problems().length && this.cart.lines().length) {
+      this.checkoutReported = true;
+      this.analytics.track({ type: 'begin_checkout', items: this.gaItems(), valuePaise: this.cart.bill().totalPaise });
     }
   }
 
@@ -230,6 +243,7 @@ export class CheckoutPage {
       if (this.blocker()) return; // repricing found a problem: the page now says what
       const total = this.cart.bill().totalPaise;
       const wallet = walletToApply(this.auth.walletPaise(), total, this.useWallet());
+      const items = this.gaItems();
       const orderId = await this.orders.placeOrder({
         addressId: a.id,
         deliverySlotId: slotId,
@@ -238,6 +252,8 @@ export class CheckoutPage {
         walletBalancePaise: wallet > 0 ? this.auth.walletPaise() : null,
         expectedTotalPaise: total,
       });
+      const paymentMethod = wallet > 0 && wallet >= total ? WALLET : wallet > 0 ? `${COD} + ${WALLET}` : COD;
+      this.analytics.track({ type: 'purchase', orderId, items, valuePaise: total, paymentMethod });
       this.cart.clearAfterOrder();
       await this.router.navigate(['/orders', orderId], { queryParams: { placed: 1 } });
     } catch (e) {

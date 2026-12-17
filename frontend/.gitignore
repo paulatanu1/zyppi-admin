@@ -45,3 +45,6 @@ Thumbs.db
 
 # Firebase deploy cache
 .firebase/
+
+# Build-time catalog snapshot (scripts/catalog-snapshot.mjs)
+/seo-data

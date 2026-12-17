@@ -40,7 +40,7 @@ export class LegacyHead {
     this.stylesheet(id, `https://fonts.googleapis.com/css2?${family}&display=swap`);
   }
 
-  /** The Google Analytics tag the zyppi.in pages have used (G-R9XZ90H0V3). */
+  /** The Google Analytics tag (since B6 the Firebase web app's property, G-GZF8PTXNZD). */
   gtag(id: string): void {
     if (this.doc.getElementById('gtag-src')) return;
     this.script('gtag-src', { async: '', src: `https://www.googletagmanager.com/gtag/js?id=${id}` });

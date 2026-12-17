@@ -1,6 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, OnInit, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Functions } from '@angular/fire/functions';
 import { ServiceArea } from '../core/catalog/catalog.models';
 import { CatalogService } from '../core/catalog/catalog.service';
 import { isPinCode, nearestServiceableArea } from '../core/location/geo';
@@ -95,7 +94,6 @@ export class AddressForm implements OnInit {
 
   private readonly orders = inject(OrderService);
   private readonly catalog = inject(CatalogService);
-  private readonly fns = inject(Functions);
   private readonly loc = inject(LocationStore);
 
   protected readonly labels = LABELS;
@@ -162,7 +160,7 @@ export class AddressForm implements OnInit {
     this.pointError.set(null);
     try {
       await this.catalog.session();
-      const place = await geocodePin(this.fns, pin);
+      const place = await geocodePin(pin);
       this.point.set({ lat: place.lat, lng: place.lng });
       if (!this.city && place.town) this.city = place.town;
       if (!this.areaName && place.area) this.areaName = place.area;

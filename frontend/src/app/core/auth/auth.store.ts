@@ -6,6 +6,7 @@ import {
   AuthCredential,
   createUserWithEmailAndPassword,
   EmailAuthProvider,
+  getAdditionalUserInfo,
   GoogleAuthProvider,
   linkWithCredential,
   linkWithPopup,
@@ -21,6 +22,7 @@ import {
 } from '@angular/fire/auth';
 import { doc, Firestore, onSnapshot, serverTimestamp, setDoc, Unsubscribe } from '@angular/fire/firestore';
 import { authErrorMessage, toIndianE164 } from './auth-errors';
+import { AnalyticsService } from '../analytics/analytics.service';
 
 export interface SessionUser {
   uid: string;
@@ -78,6 +80,7 @@ export const AuthStore = signalStore(
   withMethods((store) => {
     const auth = inject(Auth);
     const db = inject(Firestore);
+    const analytics = inject(AnalyticsService);
 
     async function run(task: () => Promise<void>): Promise<boolean> {
       patchState(store, { busy: true, error: null });
@@ -126,13 +129,17 @@ export const AuthStore = signalStore(
           const provider = new GoogleAuthProvider();
           const current = auth.currentUser;
           if (!current?.isAnonymous) {
-            const { user } = await signInWithPopup(auth, provider);
-            await saveProfileBasics(user);
+            const result = await signInWithPopup(auth, provider);
+            await saveProfileBasics(result.user);
+            analytics.track(getAdditionalUserInfo(result)?.isNewUser
+              ? { type: 'sign_up', method: 'google', hasPhone: false }
+              : { type: 'login', method: 'google' });
             return;
           }
           try {
             const { user } = await linkWithPopup(current, provider);
             await saveProfileBasics(user);
+            analytics.track({ type: 'sign_up', method: 'google', hasPhone: false });
           } catch (e) {
             const code = (e as { code?: string }).code;
             if (code !== 'auth/credential-already-in-use') throw e;
@@ -140,14 +147,16 @@ export const AuthStore = signalStore(
             const credential = GoogleAuthProvider.credentialFromError(e as never) as AuthCredential | null;
             if (!credential) throw e;
             await signInOverGuest(async () => (await signInWithCredential(auth, credential)).user);
+            analytics.track({ type: 'login', method: 'google' });
           }
         });
       },
 
       loginWithEmail(email: string, password: string): Promise<boolean> {
-        return run(() =>
-          signInOverGuest(async () => (await signInWithEmailAndPassword(auth, email.trim(), password)).user),
-        );
+        return run(async () => {
+          await signInOverGuest(async () => (await signInWithEmailAndPassword(auth, email.trim(), password)).user);
+          analytics.track({ type: 'login', method: 'email' });
+        });
       },
 
       /** New account. A guest is upgraded in place (same uid, cart kept). */
@@ -161,6 +170,8 @@ export const AuthStore = signalStore(
           await updateProfile(user, { displayName: fullName.trim() });
           patchState(store, { user: toSessionUser(user) });
           await saveProfileBasics(user, fullName);
+          // The phone is asked next, before the first order.
+          analytics.track({ type: 'sign_up', method: 'email', hasPhone: false });
         });
       },
 

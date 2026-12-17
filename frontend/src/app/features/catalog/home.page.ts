@@ -2,6 +2,7 @@ import { afterNextRender, ChangeDetectionStrategy, Component, computed, inject, 
 import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { Category, HomeSection, HomeSectionItem, isItemVisible, Product } from '../../core/catalog/catalog.models';
+import { callFunction } from '../../core/firebase/callable';
 import { CatalogService } from '../../core/catalog/catalog.service';
 import { LocationStore } from '../../core/location/location.store';
 import { ProductCard } from '../../shared/product-card';
@@ -79,6 +80,11 @@ export class HomePage {
   }
 
   /** Banner target: category / product inside the store, url outside. */
+  /** Banner taps feed the admin's banner stats (trackBannerClick), in the background. */
+  protected bannerClicked(section: HomeSection, item: HomeSectionItem): void {
+    callFunction('trackBannerClick', { sectionId: section.id, itemId: item.id }).catch(() => undefined);
+  }
+
   protected bannerLink(item: HomeSectionItem): Link {
     const type = this.text(item, 'link_type');
     const target = this.text(item, 'link_target');

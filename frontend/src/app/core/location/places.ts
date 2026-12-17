@@ -1,5 +1,4 @@
-import { Functions } from '@angular/fire/functions';
-import { httpsCallable } from 'firebase/functions';
+import { callFunction } from '../firebase/callable';
 
 /** A PIN code resolved to a point, with the address parts Places knows. */
 export interface PinPlace {
@@ -25,13 +24,13 @@ interface PlacesResponse {
  * off or failing (status ERROR), Error('no-match') when the PIN isn't found.
  * Needs a session; the guest session is enough.
  */
-export async function geocodePin(fns: Functions, pin: string): Promise<PinPlace> {
-  const places = httpsCallable<unknown, PlacesResponse>(fns, 'placesProxy');
-  const auto = (await places({ action: 'autocomplete', input: `${pin}, India` })).data;
+export async function geocodePin(pin: string): Promise<PinPlace> {
+  const places = (data: Record<string, unknown>) => callFunction<Record<string, unknown>, PlacesResponse>('placesProxy', data);
+  const auto = await places({ action: 'autocomplete', input: `${pin}, India` });
   if (auto.status === 'ERROR') throw new Error('places-down');
   const first = auto.predictions?.[0];
   if (auto.status !== 'OK' || !first?.placeId) throw new Error('no-match');
-  const details = (await places({ action: 'details', placeId: first.placeId })).data;
+  const details = await places({ action: 'details', placeId: first.placeId });
   if (details.status === 'ERROR') throw new Error('places-down');
   const loc = details.result?.geometry?.location;
   if (details.status !== 'OK' || typeof loc?.lat !== 'number' || typeof loc?.lng !== 'number') throw new Error('no-match');

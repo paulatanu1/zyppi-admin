@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, effect, inject, input, PLATFORM_ID, signal, untracked } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { Product } from '../../core/catalog/catalog.models';
+import { AnalyticsService } from '../../core/analytics/analytics.service';
 import { CatalogService } from '../../core/catalog/catalog.service';
 import { LocationStore } from '../../core/location/location.store';
 import { loadState } from './load-state';
@@ -44,6 +45,7 @@ export class SearchPage {
   readonly q = input<string>('');
 
   private readonly catalog = inject(CatalogService);
+  private readonly analytics = inject(AnalyticsService);
   protected readonly loc = inject(LocationStore);
   protected readonly results = signal<Product[]>([]);
 
@@ -54,6 +56,7 @@ export class SearchPage {
     const hits = await this.catalog.search(term);
     this.results.set(hits);
     this.catalog.logSearch(term.slice(0, 60), hits.length);
+    this.analytics.track({ type: 'search', term, results: hits.length });
   });
 
   constructor() {

@@ -2,7 +2,6 @@ import { inject, Injectable, PLATFORM_ID } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { Auth } from '@angular/fire/auth';
 import { Firestore } from '@angular/fire/firestore';
-import { Functions } from '@angular/fire/functions';
 import { onAuthStateChanged, User } from 'firebase/auth';
 import {
   collection,
@@ -15,7 +14,7 @@ import {
   query,
   where,
 } from 'firebase/firestore';
-import { httpsCallable } from 'firebase/functions';
+import { callFunction } from '../firebase/callable';
 import {
   Category,
   categoryFromDoc,
@@ -43,7 +42,6 @@ export const SEARCH_LIMIT = 50;
 export class CatalogService {
   private readonly db = inject(Firestore);
   private readonly auth = inject(Auth);
-  private readonly fns = inject(Functions);
   private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
 
   private categories$?: Promise<Category[]>;
@@ -163,7 +161,7 @@ export class CatalogService {
   /** Daily search totals for the admin (logSearch callable). Never throws. */
   logSearch(term: string, results: number): void {
     if (!this.browser) return;
-    httpsCallable(this.fns, 'logSearch')({ term, results }).catch(() => undefined);
+    callFunction('logSearch', { term, results }).catch(() => undefined);
   }
 
   private async byKeyword(keyword: string): Promise<Product[]> {

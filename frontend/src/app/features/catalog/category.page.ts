@@ -1,11 +1,18 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, PLATFORM_ID, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, makeStateKey, PLATFORM_ID, signal, TransferState, untracked } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
-import { Title } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
 import { Category, Product } from '../../core/catalog/catalog.models';
 import { CatalogService } from '../../core/catalog/catalog.service';
 import { LocationStore } from '../../core/location/location.store';
 import { loadState } from './load-state';
+import { categoryProducts, SEO_SNAPSHOT } from '../../core/seo/seo.models';
+import { SeoService } from '../../core/seo/seo.service';
+
+interface CategoryState {
+  categories: Category[];
+  products: Product[];
+  top: string;
+}
 import { ProductGrid } from './product-grid';
 
 /**
@@ -61,7 +68,7 @@ export class CategoryPage {
   readonly slug = input.required<string>();
 
   private readonly catalog = inject(CatalogService);
-  private readonly title = inject(Title);
+  private readonly seo = inject(SeoService);
   protected readonly loc = inject(LocationStore);
 
   private readonly all = signal<Category[]>([]);
@@ -89,15 +96,75 @@ export class CategoryPage {
       this.products.set(await this.catalog.productsByCategory(top.id));
       this.loadedTop = top.id;
     }
-    this.title.setTitle(`${this.category()?.name} · Zyppi`);
+    this.applySeo();
   });
 
   constructor() {
     const browser = isPlatformBrowser(inject(PLATFORM_ID));
+    const snapshot = inject(SEO_SNAPSHOT);
+    const transfer = inject(TransferState);
     // Reload when the slug changes (subcategory chips reuse this page).
     effect(() => {
-      this.slug();
-      if (browser) untracked(() => void this.load.reload());
+      const slug = this.slug();
+      untracked(() => {
+        const key = makeStateKey<CategoryState>(`c:${slug}`);
+        if (!browser) {
+          // Prerender: the build-time snapshot, handed to the browser below.
+          const state = snapshot ? this.fromSnapshot(slug, snapshot.categories, (top) => categoryProducts(snapshot, top)) : null;
+          if (state) {
+            this.show(state);
+            transfer.set(key, state);
+          }
+          return;
+        }
+        const seeded = transfer.get(key, null);
+        if (seeded) {
+          // Same first render as the prerendered HTML (hydration), then live data.
+          transfer.remove(key);
+          this.show(seeded);
+          void this.refresh();
+          return;
+        }
+        void this.load.reload();
+      });
+    });
+  }
+
+  private fromSnapshot(slug: string, categories: Category[], productsOf: (top: string) => Product[]): CategoryState | null {
+    const c = categories.find((x) => x.id === slug);
+    if (!c) return null;
+    const top = (c.parentId && categories.find((x) => x.id === c.parentId)) || c;
+    return { categories, products: productsOf(top.id), top: top.id };
+  }
+
+  private show(state: CategoryState): void {
+    this.all.set(state.categories);
+    this.products.set(state.products);
+    this.loadedTop = state.top;
+    this.load.markReady();
+    this.applySeo();
+  }
+
+  /** Live categories and area prices after a prerendered first paint; errors keep what's shown. */
+  private async refresh(): Promise<void> {
+    try {
+      this.all.set(await this.catalog.categories());
+      const top = this.top();
+      if (top) this.products.set(await this.catalog.productsByCategory(top.id));
+    } catch {
+      /* the prerendered list stays */
+    }
+  }
+
+  private applySeo(): void {
+    const c = this.category();
+    if (!c) return;
+    const names = this.shown().slice(0, 4).map((p) => p.name);
+    this.seo.set({
+      title: `${c.name} · Zyppi`,
+      description: `Shop ${c.name} from stores near you on Zyppi${names.length ? `: ${names.join(', ')} and more` : ''}.`.slice(0, 160),
+      path: `/c/${c.id}/`, // Hosting serves folder pages at the slash form
+      image: c.image,
     });
   }
 }

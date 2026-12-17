@@ -4,7 +4,8 @@ import { Firestore } from '@angular/fire/firestore';
 import { patchState, signalStore, withComputed, withHooks, withMethods, withState } from '@ngrx/signals';
 import { collection, deleteDoc, doc, getDocs, limit, query, serverTimestamp, setDoc } from 'firebase/firestore';
 import { AuthStore } from '../auth/auth.store';
-import { Product } from '../catalog/catalog.models';
+import { cardPrice, Product } from '../catalog/catalog.models';
+import { AnalyticsService } from '../analytics/analytics.service';
 import { CatalogService } from '../catalog/catalog.service';
 import { LocationStore } from '../location/location.store';
 import { OrderService } from '../orders/order.service';
@@ -74,7 +75,16 @@ export const CartStore = signalStore(
     const catalog = inject(CatalogService);
     const orders = inject(OrderService);
     const loc = inject(LocationStore);
+    const analytics = inject(AnalyticsService);
     const browser = isPlatformBrowser(inject(PLATFORM_ID));
+
+    /** add_to_cart for one unit of a variant, at the shopper's area price. */
+    function reportAdd(product: Product, variantId: string): void {
+      const v = product.variants.find((x) => x.id === variantId);
+      if (!v) return;
+      const price = cardPrice(product, v, loc.areaId());
+      analytics.track({ type: 'add_to_cart', item: { id: product.id, name: product.name, variant: v.label, pricePaise: price.pricePaise, quantity: 1 } });
+    }
 
     const dirty = new Set<string>();
     let timer: ReturnType<typeof setTimeout> | null = null;
@@ -189,6 +199,7 @@ export const CartStore = signalStore(
           const kept = withinLimits(next);
           if (kept.reduce((n, l) => n + l.quantity, 0) === lines.reduce((n, l) => n + l.quantity, 0)) return false;
           commit(kept);
+          reportAdd(product, variantId);
           return true;
         }
         if (lines.length >= MAX_CART_LINES) return false;
@@ -197,6 +208,7 @@ export const CartStore = signalStore(
         const next = withinLimits([...lines, line]);
         if (next.length === lines.length) return false;
         commit(next);
+        reportAdd(product, variantId);
         return true;
       },
 

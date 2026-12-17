@@ -4,7 +4,7 @@
   "scripts": {
     "ng": "ng",
     "start": "ng serve",
-    "build": "ng build && node scripts/postbuild.mjs",
+    "build": "node scripts/catalog-snapshot.mjs && ng build && node scripts/postbuild.mjs",
     "build:dev": "ng build --configuration development && node scripts/postbuild.mjs",
     "watch": "ng build --watch --configuration development",
     "test": "ng test --watch=false",

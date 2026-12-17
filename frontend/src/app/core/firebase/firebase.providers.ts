@@ -2,9 +2,6 @@ import { EnvironmentProviders, makeEnvironmentProviders } from '@angular/core';
 import { getApp, getApps, initializeApp, provideFirebaseApp } from '@angular/fire/app';
 import { connectAuthEmulator, getAuth, provideAuth } from '@angular/fire/auth';
 import { connectFirestoreEmulator, provideFirestore } from '@angular/fire/firestore';
-import { connectFunctionsEmulator, getFunctions, provideFunctions } from '@angular/fire/functions';
-import { initializeAppCheck, provideAppCheck, ReCaptchaEnterpriseProvider } from '@angular/fire/app-check';
-import { getAnalytics, provideAnalytics } from '@angular/fire/analytics';
 import {
   Firestore,
   initializeFirestore,
@@ -23,21 +20,34 @@ const isBrowser = typeof window !== 'undefined' && typeof document !== 'undefine
  */
 let db: Firestore | undefined;
 let authEmulatorOn = false;
-let functionsEmulatorOn = false;
+let appCheckStarted = false;
 
 /**
  * Firebase for the web store: same project as the app (zippy-app-2024),
- * Functions in asia-south1.
+ * Functions in asia-south1 (loaded on first use: core/firebase/callable.ts).
  *
  * - Firestore keeps an IndexedDB cache in the browser (multi-tab), so repeat
  *   visits re-read catalog docs from disk; the server render uses memory only.
- * - App Check and Analytics start only in the browser, and only when their
- *   key / measurement id is configured.
+ * - App Check starts only in the browser, and only when its key is set
+ *   (loaded on demand; requests made in the first moment carry no token, so
+ *   check before turning on enforcement).
+ *   Analytics is gtag.js, loaded after the first paint (AnalyticsService).
  */
 export function provideZyppiFirebase(): EnvironmentProviders {
   const env = environment;
   const providers: (EnvironmentProviders)[] = [
-    provideFirebaseApp(() => (getApps().length ? getApp() : initializeApp(env.firebase))),
+    provideFirebaseApp(() => {
+      const app = getApps().length ? getApp() : initializeApp(env.firebase);
+      // App Check (reCAPTCHA Enterprise) only once a site key is configured;
+      // its code is fetched then, not shipped with every page.
+      if (isBrowser && env.appCheckSiteKey && !appCheckStarted) {
+        appCheckStarted = true;
+        void import('firebase/app-check').then((m) =>
+          m.initializeAppCheck(app, { provider: new m.ReCaptchaEnterpriseProvider(env.appCheckSiteKey), isTokenAutoRefreshEnabled: true }),
+        );
+      }
+      return app;
+    }),
     provideAuth(() => {
       const auth = getAuth();
       if (env.useEmulators && !authEmulatorOn) {
@@ -57,28 +67,7 @@ export function provideZyppiFirebase(): EnvironmentProviders {
       }
       return db;
     }),
-    provideFunctions(() => {
-      const fns = getFunctions(getApp(), env.functionsRegion);
-      if (env.useEmulators && !functionsEmulatorOn) {
-        connectFunctionsEmulator(fns, '127.0.0.1', 5001);
-        functionsEmulatorOn = true;
-      }
-      return fns;
-    }),
   ];
 
-  if (isBrowser && env.appCheckSiteKey) {
-    providers.push(
-      provideAppCheck(() =>
-        initializeAppCheck(getApp(), {
-          provider: new ReCaptchaEnterpriseProvider(env.appCheckSiteKey),
-          isTokenAutoRefreshEnabled: true,
-        }),
-      ),
-    );
-  }
-  if (isBrowser && env.firebase.measurementId) {
-    providers.push(provideAnalytics(() => getAnalytics()));
-  }
   return makeEnvironmentProviders(providers);
 }
